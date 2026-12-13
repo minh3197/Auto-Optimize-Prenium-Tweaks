@@ -92,3 +92,32 @@ Restore Point and backup manifest are created, and reversible via rollback
 
 No FPS or performance improvement is quantified or promised. That is a
 deliberate correction of 1.0-era marketing, not an oversight.
+
+## Policy update — Dangerous (Advanced) category
+
+At the author's request, some tweak groups originally classified
+**Removed** above (HPET/dynamic-tick BCD values, IPv6 off, CPU core
+parking, priority/responsiveness values, update deferral, feature-breaking
+services such as Print Spooler / Windows Search / BITS / Bluetooth) are now
+available in a separate **⚠️ Dangerous (Advanced)** category, under strict
+conditions that did not exist in 1.0:
+
+- Manual-only: never part of Safe/Balanced/Gaming/Lightweight.
+- Locked in the GUI behind an explicit "I understand these tweaks can
+  break features or destabilize Windows" acknowledgement; the section is
+  collapsed with red warning styling, and unticking the acknowledgement
+  clears the selection.
+- A verified System Restore Point is absolutely mandatory — the engine
+  ignores the no-restore-point override when any High-risk tweak is
+  selected — and every change is captured in the backup manifest for
+  rollback (BCD values and power settings included).
+- Every description starts with `WARNING:` and names what can break;
+  the catalog validator enforces all of the above statically.
+
+Still excluded everywhere, including Dangerous, because they open
+security holes or break networking without credible optimization benefit:
+permanently disabling Windows Defender, the firewall or UAC; deleting the
+pagefile; forced MTU; per-interface Nagle hacks; registry cleaners;
+"RAM boosters"; and hard-coded passwords. The earlier sections of this
+document describe the original 2.0.0 policy and are superseded by this
+update where they conflict.

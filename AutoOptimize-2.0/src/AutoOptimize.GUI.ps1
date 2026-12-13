@@ -5,7 +5,9 @@
     Clean-room rewrite. Shows system info, tweak profiles
     (Safe / Balanced / Gaming / Lightweight), search, per-tweak checkboxes,
     preview (dry run), restore-point creation, apply with backup, undo from
-    backup, and optional SFC/DISM maintenance. All logic lives in
+    backup, and optional SFC/DISM maintenance. High-risk tweaks live in a
+    locked "Dangerous (Advanced)" section that only unlocks after an
+    explicit acknowledgement. All logic lives in
     AutoOptimize.psm1; this file is presentation only.
 
     Author: minh3197
@@ -97,23 +99,23 @@ $xaml = @"
       </Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0">
       <TextBlock Text="⚡ Auto Optimize 2.0.0" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock Text="by minh3197" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,1,0,0"/>
+      <TextBlock Text="👤 by minh3197" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,1,0,0"/>
       <TextBlock x:Name="SystemInfoText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
       <TextBlock x:Name="AdminWarning" Foreground="#D83B01" FontWeight="SemiBold" Margin="0,4,0,0"
                  Text="Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat)."
                  Visibility="Collapsed"/>
       </StackPanel>
       <Button x:Name="ThemeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,4,0,0"
-              Content="Dark mode" ToolTip="Switch between light and dark mode"/>
+              Content="🌙 Dark mode" ToolTip="Switch between light and dark mode"/>
     </Grid>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <TextBlock Text="Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-      <Button x:Name="ProfileSafe" Content="Safe"/>
-      <Button x:Name="ProfileBalanced" Content="Balanced"/>
-      <Button x:Name="ProfileGaming" Content="Gaming"/>
-      <Button x:Name="ProfileLightweight" Content="Lightweight"/>
-      <Button x:Name="SelectNone" Content="Select none"/>
+      <TextBlock Text="🎛️ Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
+      <Button x:Name="ProfileSafe" Content="🛡️ Safe"/>
+      <Button x:Name="ProfileBalanced" Content="⚖️ Balanced"/>
+      <Button x:Name="ProfileGaming" Content="🎮 Gaming"/>
+      <Button x:Name="ProfileLightweight" Content="🪶 Lightweight"/>
+      <Button x:Name="SelectNone" Content="✖ Select none"/>
       <TextBlock x:Name="SelectedCount" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0"/>
     </StackPanel>
 
@@ -123,7 +125,7 @@ $xaml = @"
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <TextBox x:Name="SearchBox" Grid.Column="0" ToolTip="Search tweaks by name, category or description"/>
-      <TextBlock Grid.Column="1" Text="  Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Grid.Column="1" Text="  🔍 Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
     </Grid>
 
     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource SurfaceBrush}">
@@ -131,15 +133,17 @@ $xaml = @"
     </ScrollViewer>
 
     <StackPanel Grid.Row="4" Margin="0,12,0,0">
+      <CheckBox x:Name="UnlockDangerous" Foreground="#D83B01" FontWeight="SemiBold"
+                Content="🔓 I understand these tweaks can break features or destabilize Windows — unlock ⚠️ Dangerous (Advanced) tweaks (advanced users only)"/>
       <CheckBox x:Name="AllowNoRestorePoint"
                 Content="I understand: apply even if a fresh restore point cannot be created (not recommended)"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-        <Button x:Name="PreviewButton" Content="Preview changes (dry run)"/>
-        <Button x:Name="RestorePointButton" Content="Create restore point"/>
-        <Button x:Name="ApplyButton" Content="Apply selected" FontWeight="SemiBold"/>
-        <Button x:Name="UndoButton" Content="Undo from backup..."/>
-        <Button x:Name="SystemRestoreButton" Content="Open System Restore"/>
-        <Button x:Name="MaintenanceButton" Content="Maintenance (DISM + SFC)..."/>
+        <Button x:Name="PreviewButton" Content="👀 Preview changes (dry run)"/>
+        <Button x:Name="RestorePointButton" Content="⏪ Create restore point"/>
+        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold"/>
+        <Button x:Name="UndoButton" Content="↩️ Undo from backup..."/>
+        <Button x:Name="SystemRestoreButton" Content="🕘 Open System Restore"/>
+        <Button x:Name="MaintenanceButton" Content="🛠️ Maintenance (DISM + SFC)..."/>
       </StackPanel>
       <ProgressBar x:Name="Progress" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="0"
                    Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
@@ -186,7 +190,7 @@ function Set-AOTheme {
         $window.Resources[$key].Color =
             [System.Windows.Media.ColorConverter]::ConvertFromString($palette[$key])
     }
-    (Get-Control 'ThemeButton').Content = if ($Light) { 'Dark mode' } else { 'Light mode' }
+    (Get-Control 'ThemeButton').Content = if ($Light) { '🌙 Dark mode' } else { '☀️ Light mode' }
 }
 Set-AOTheme -Light $script:LightTheme
 (Get-Control 'ThemeButton').Add_Click({ Set-AOTheme -Light (-not $script:LightTheme) })
@@ -223,6 +227,33 @@ if (-not $info.IsSupported) {
 # ------------------------------------------------------------- tweak list UI
 $script:CheckBoxes = @{}   # tweak id -> CheckBox (currently visible)
 $script:CheckedState = @{} # tweak id -> bool (persists across search filtering)
+$script:DangerousUnlocked = $false
+$script:DangerousCategory = '⚠️ Dangerous (Advanced)'
+$script:CategoryIcons = @{
+    'Gaming' = '🎮'; 'Power' = '🔋'; 'Visual' = '🎨'; 'Explorer' = '📁'
+    'Input' = '⌨️'; 'System' = '🖥️'; 'Privacy' = '🔒'; 'Shell' = '🐚'
+    'Background' = '🌙'; 'Startup' = '🚀'; 'Network' = '🌐'; 'Disk' = '💾'
+    'Services' = '⚙️'; 'Scheduled tasks' = '🕒'; 'App removal' = '🧹'
+    '⚠️ Dangerous (Advanced)' = '☠️'
+}
+$script:RiskIcons = @{ 'Low' = '🟢'; 'Medium' = '🟡'; 'High' = '🔴' }
+
+function Sync-DangerousLock {
+    # Locked: every Dangerous checkbox is disabled and forced unchecked.
+    foreach ($t in $catalog.tweaks) {
+        if ($t.category -eq $script:DangerousCategory -and -not $script:DangerousUnlocked) {
+            $script:CheckedState[$t.id] = $false
+        }
+    }
+    foreach ($id in $script:CheckBoxes.Keys) {
+        $tweak = $catalog.tweaks | Where-Object id -eq $id | Select-Object -First 1
+        if ($tweak -and $tweak.category -eq $script:DangerousCategory) {
+            $script:CheckBoxes[$id].IsEnabled = $script:DangerousUnlocked
+            if (-not $script:DangerousUnlocked) { $script:CheckBoxes[$id].IsChecked = $false }
+        }
+    }
+    Update-SelectedCount
+}
 
 function Update-SelectedCount {
     foreach ($id in $script:CheckBoxes.Keys) { $script:CheckedState[$id] = [bool]$script:CheckBoxes[$id].IsChecked }
@@ -240,20 +271,46 @@ function Build-TweakList {
     $visible = @($catalog.tweaks | Where-Object {
         -not $Filter -or $_.name -like "*$Filter*" -or $_.category -like "*$Filter*" -or $_.description -like "*$Filter*"
     })
-    foreach ($group in ($visible | Group-Object category)) {
+    # Dangerous always renders last, collapsed and in warning colors.
+    $groups = @($visible | Group-Object category |
+        Sort-Object { if ($_.Name -eq $script:DangerousCategory) { 1 } else { 0 } })
+    foreach ($group in $groups) {
+        $isDangerous = ($group.Name -eq $script:DangerousCategory)
+        $icon = $script:CategoryIcons[$group.Name]
+        if (-not $icon) { $icon = '•' }
         $expander = New-Object System.Windows.Controls.Expander
-        $expander.Header = "$($group.Name) ($($group.Count))"
-        $expander.IsExpanded = $true
+        $expander.Header = "$icon $($group.Name) ($($group.Count))"
+        $expander.IsExpanded = -not $isDangerous
         $stack = New-Object System.Windows.Controls.StackPanel
+        if ($isDangerous) {
+            $red = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#D83B01')
+            $expander.BorderBrush = $red
+            $expander.BorderThickness = '2'
+            $expander.Foreground = $red
+            $warn = New-Object System.Windows.Controls.TextBlock
+            $warn.Text = '☠️ Advanced users only. These tweaks can break features, ' +
+                'delay security updates or destabilize Windows. They are never part of a ' +
+                'profile, stay locked until you tick the unlock acknowledgement below, ' +
+                'and always require a verified System Restore point.'
+            $warn.TextWrapping = 'Wrap'
+            $warn.Margin = '4,4,8,8'
+            $warn.FontWeight = 'SemiBold'
+            $warn.Foreground = $red
+            $stack.Children.Add($warn) | Out-Null
+        }
         foreach ($tweak in $group.Group) {
             $cb = New-Object System.Windows.Controls.CheckBox
-            $badges = @("risk: $($tweak.risk)")
+            $badges = @("$($script:RiskIcons[$tweak.risk]) risk: $($tweak.risk)")
             if ($tweak.requiresReboot) { $badges += 'restart recommended' }
             if (-not $tweak.reversible) { $badges += 'not auto-reversible' }
             $cb.Content = "$($tweak.name)  [$($badges -join ', ')]"
             $cb.ToolTip = $tweak.description
             $cb.Tag = $tweak.id
-            if ($checkedBefore.ContainsKey($tweak.id)) { $cb.IsChecked = $checkedBefore[$tweak.id] }
+            if ($tweak.category -eq $script:DangerousCategory) {
+                $cb.IsEnabled = $script:DangerousUnlocked
+                if (-not $script:DangerousUnlocked) { $cb.IsChecked = $false }
+                elseif ($checkedBefore.ContainsKey($tweak.id)) { $cb.IsChecked = $checkedBefore[$tweak.id] }
+            } elseif ($checkedBefore.ContainsKey($tweak.id)) { $cb.IsChecked = $checkedBefore[$tweak.id] }
             $cb.Add_Checked({ Update-SelectedCount })
             $cb.Add_Unchecked({ Update-SelectedCount })
             $desc = New-Object System.Windows.Controls.TextBlock
@@ -279,7 +336,8 @@ function Build-TweakList {
 
 function Set-Profile {
     param([string]$Profile)
-    $ids = @(Get-AOTweaksForProfile -Profile $Profile -Catalog $catalog | ForEach-Object id)
+    $ids = @(Get-AOTweaksForProfile -Profile $Profile -Catalog $catalog |
+        Where-Object { $_.risk -ne 'High' } | ForEach-Object id)
     foreach ($t in $catalog.tweaks) { $script:CheckedState[$t.id] = ($ids -contains $t.id) }
     foreach ($id in $script:CheckBoxes.Keys) {
         $script:CheckBoxes[$id].IsChecked = [bool]$script:CheckedState[$id]
@@ -295,8 +353,9 @@ function Get-SelectedIds {
 
 Build-TweakList
 Set-Profile 'Safe'   # Safe is the default; nothing riskier is pre-selected.
-Add-Log 'Auto Optimize 2.0.0 ready. Default profile: Safe. Use Preview to see exactly what would change.'
-Add-Log 'Applying always creates a verified System Restore point and a backup manifest first.'
+Add-Log "⚡ Auto Optimize 2.0.0 ready — $($catalog.tweaks.Count) tweaks loaded. Default profile: 🛡️ Safe. Use 👀 Preview to see exactly what would change."
+Add-Log '⏪ Applying always creates a verified System Restore point and a backup manifest first.'
+Add-Log '☠️ Dangerous tweaks are locked. Tick the unlock acknowledgement only if you understand the risks.' 'Warning'
 
 # ------------------------------------------------------------------- events
 (Get-Control 'ProfileSafe').Add_Click({ Set-Profile 'Safe' })
@@ -309,12 +368,22 @@ Add-Log 'Applying always creates a verified System Restore point and a backup ma
     Update-SelectedCount
 })
 $searchBox.Add_TextChanged({ Build-TweakList -Filter $searchBox.Text.Trim() })
+(Get-Control 'UnlockDangerous').Add_Checked({
+    $script:DangerousUnlocked = $true
+    Add-Log '☠️ Dangerous tweaks unlocked. They always require a verified restore point.' 'Warning'
+    Sync-DangerousLock
+})
+(Get-Control 'UnlockDangerous').Add_Unchecked({
+    $script:DangerousUnlocked = $false
+    Add-Log '🔒 Dangerous tweaks locked again; any Dangerous selection was cleared.' 'Warning'
+    Sync-DangerousLock
+})
 
 function Set-Busy {
     param([bool]$Busy)
     foreach ($name in 'PreviewButton','RestorePointButton','ApplyButton','UndoButton',
                       'SystemRestoreButton','MaintenanceButton','ProfileSafe','ProfileBalanced',
-                      'ProfileGaming','ProfileLightweight','SelectNone') {
+                      'ProfileGaming','ProfileLightweight','SelectNone','UnlockDangerous') {
         (Get-Control $name).IsEnabled = -not $Busy
     }
     $window.Cursor = if ($Busy) { [System.Windows.Input.Cursors]::Wait } else { $null }
@@ -348,12 +417,19 @@ function Set-Busy {
 (Get-Control 'ApplyButton').Add_Click({
     $ids = Get-SelectedIds
     if ($ids.Count -eq 0) { Add-Log 'Nothing selected to apply.' 'Warning'; return }
-    $risky = @($catalog.tweaks | Where-Object { $ids -contains $_.id -and $_.risk -ne 'Low' })
+    $dangerous = @($catalog.tweaks | Where-Object { $ids -contains $_.id -and $_.risk -eq 'High' })
+    $risky = @($catalog.tweaks | Where-Object { $ids -contains $_.id -and $_.risk -eq 'Medium' })
     $irreversible = @($catalog.tweaks | Where-Object { $ids -contains $_.id -and -not $_.reversible })
     $msg = "Apply $($ids.Count) tweak(s)?`r`n`r`n" +
            "A System Restore point will be created and verified first, and previous values " +
            "will be backed up so you can undo from this app.`r`n"
-    if ($risky.Count) { $msg += "`r`n$($risky.Count) selected tweak(s) are medium risk - check their descriptions.`r`n" }
+    if ($dangerous.Count) {
+        $msg += "`r`n☠️ DANGEROUS: $($dangerous.Count) High-risk tweak(s) selected:`r`n  - " +
+                (($dangerous | ForEach-Object name) -join "`r`n  - ") +
+                "`r`nThese can break features or destabilize Windows. A verified restore " +
+                "point is mandatory for them; the no-restore-point override is ignored.`r`n"
+    }
+    if ($risky.Count) { $msg += "`r`n🟡 $($risky.Count) selected tweak(s) are medium risk - check their descriptions.`r`n" }
     if ($irreversible.Count) {
         $msg += "`r`nNot automatically reversible: " +
                 (($irreversible | ForEach-Object name) -join '; ') +
@@ -366,6 +442,7 @@ function Set-Busy {
     try {
         $progress.Value = 0
         $allowNoRp = [bool](Get-Control 'AllowNoRestorePoint').IsChecked
+        if ($dangerous.Count -gt 0) { $allowNoRp = $false }  # engine enforces this too
         $summary = Invoke-AOTweaks -TweakIds $ids -Catalog $catalog -OnLog $script:OnLog `
             -OnProgress $script:OnProgress -AllowNoRestorePoint:$allowNoRp
         $done = "Succeeded: $($summary.Succeeded.Count). Failed: $($summary.Failed.Count)."

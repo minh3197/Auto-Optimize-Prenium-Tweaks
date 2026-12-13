@@ -42,12 +42,23 @@ Action types and their required parameters:
   service       name, startupType in {Disabled, Manual, Automatic}
   scheduledTask taskPath, taskName, state == "Disabled"
   powerPlan     scheme in {HighPerformance, UltimatePerformance}
-  command       command in {flushDns, cleanTemp, disableHibernation}
+  command       command in {flushDns, cleanTemp, disableHibernation,
+                            disableMemoryCompression,
+                            disableReservedStorage}
   appx          packageName
+  powerSetting  subgroup + setting GUIDs from the engine allowlist,
+                integer acValue (optional integer dcValue)
+  bcdedit       element in {disabledynamictick, useplatformclock},
+                value "yes"/"no" or null (delete the value)
 
 Safety rules:
   * A Medium/High risk tweak must not be in the Safe profile.
   * A non-reversible tweak must be Medium risk or higher.
+  * High risk tweaks live ONLY in the "⚠️ Dangerous (Advanced)"
+    category, belong to NO profile (manual only), and their
+    description must start with "WARNING:".
+  * The Dangerous category contains only High risk tweaks.
+  * The catalog holds at least 140 tweaks.
 """
 
 import json
@@ -72,7 +83,29 @@ REGISTRY_VALUE_TYPES = (
 )
 SERVICE_STARTUP_TYPES = ("Disabled", "Manual", "Automatic")
 POWER_PLAN_SCHEMES = ("HighPerformance", "UltimatePerformance")
-COMMAND_ALLOWLIST = ("flushDns", "cleanTemp", "disableHibernation")
+COMMAND_ALLOWLIST = (
+    "flushDns",
+    "cleanTemp",
+    "disableHibernation",
+    "disableMemoryCompression",
+    "disableReservedStorage",
+)
+DANGEROUS_CATEGORY = "⚠️ Dangerous (Advanced)"
+MIN_TWEAKS = 140
+# Allowlisted power settings: subgroup GUID -> setting GUIDs.
+# Must mirror $script:AllowedPowerSettings in src/AutoOptimize.psm1.
+ALLOWED_POWER_SETTINGS = {
+    "54533251-82be-4824-96c1-47b60b740d00": {
+        "0cc5b647-c1df-4637-891a-dec35c318583"
+    },
+    "2a737441-1930-4402-8d77-b2bebba308a3": {
+        "48e6b7a6-50f5-4782-a5dd-921323c3a57"
+    },
+    "501a4d13-42af-4429-9fd1-a8218c268e20": {
+        "ee12f906-d277-404b-b6da-e5fa1a576df5"
+    },
+}
+ALLOWED_BCD_ELEMENTS = ("disabledynamictick", "useplatformclock")
 ACTION_TYPES = (
     "registry",
     "service",
@@ -80,31 +113,30 @@ ACTION_TYPES = (
     "powerPlan",
     "command",
     "appx",
+    "powerSetting",
+    "bcdedit",
 )
 
 KEBAB_CASE_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
-# Forbidden strings (matched case-insensitively). These are tweaks /
-# commands that were deliberately excluded from the clean-room rewrite:
-# disabling Defender / firewall / UAC, boot-config and timer tweaks,
-# TCP latency registry hacks, forced MTU, pagefile and priority hacks.
-# For MTU only the forced-set form is banned ("set subinterface"),
-# so merely reading MTU information stays allowed.
+# Forbidden strings (matched case-insensitively). Policy: even the
+# Dangerous category must never permanently disable Defender, the
+# firewall or UAC, delete the pagefile, force an MTU, use per-interface
+# Nagle hacks, or embed a hard-coded password -- those open security
+# holes or break networking without credible optimization benefit.
+# Timer/priority/responsiveness tweaks are allowed ONLY as High-risk
+# Dangerous entries (enforced by the catalog rules below).
 FORBIDDEN_STRINGS = (
     "DisableRealtimeMonitoring",
+    "DisableAntiSpyware",
     "Set-MpPreference",
     "netsh advfirewall set allprofiles state off",
     "EnableLUA",
-    "bcdedit",
-    "useplatformclock",
-    "disabledynamictick",
     "TcpAckFrequency",
     "TCPNoDelay",
-    "NetworkThrottlingIndex",
-    "SystemResponsiveness",
     "PagingFiles",
     "set subinterface",
-    "Win32PrioritySeparation",
+    "anhyeuem",
 )
 
 SCAN_EXTENSIONS = {".ps1", ".psm1", ".bat", ".json"}
@@ -219,6 +251,49 @@ def validate_action(reporter, action, where):
     elif action_type == "appx":
         check_required_str(reporter, action, "packageName", where)
 
+    elif action_type == "powerSetting":
+        subgroup = check_required_str(reporter, action, "subgroup", where)
+        setting = check_required_str(reporter, action, "setting", where)
+        if subgroup is not None and setting is not None:
+            allowed = ALLOWED_POWER_SETTINGS.get(subgroup.lower(), set())
+            if setting.lower() not in allowed:
+                reporter.error(
+                    "%s: power setting %s/%s is not in the allowlist"
+                    % (where, subgroup, setting)
+                )
+        for field in ("acValue", "dcValue"):
+            if field == "acValue" and field not in action:
+                reporter.error(
+                    "%s: powerSetting action missing 'acValue'" % where
+                )
+            elif field in action and (
+                isinstance(action[field], bool)
+                or not isinstance(action[field], int)
+                or not 0 <= action[field] <= 1000
+            ):
+                reporter.error(
+                    "%s: powerSetting %s must be an integer 0-1000, got %r"
+                    % (where, field, action[field])
+                )
+
+    elif action_type == "bcdedit":
+        element = check_required_str(reporter, action, "element", where)
+        if element is not None and element not in ALLOWED_BCD_ELEMENTS:
+            reporter.error(
+                "%s: BCD element %r is not in the allowlist (%s)"
+                % (where, element, ", ".join(ALLOWED_BCD_ELEMENTS))
+            )
+        if "value" not in action:
+            reporter.error(
+                "%s: bcdedit action missing 'value' (use null to delete)"
+                % where
+            )
+        elif action["value"] not in (None, "yes", "no"):
+            reporter.error(
+                "%s: bcdedit value must be 'yes', 'no' or null, got %r"
+                % (where, action["value"])
+            )
+
 
 def validate_registry_value(reporter, value_type, value, where):
     """Light type sanity check of a registry value against its valueType."""
@@ -306,6 +381,11 @@ def validate_catalog(reporter):
         return catalog
     if not tweaks:
         reporter.error("catalog 'tweaks' is empty")
+    if len(tweaks) < MIN_TWEAKS:
+        reporter.error(
+            "catalog must contain at least %d tweaks, got %d"
+            % (MIN_TWEAKS, len(tweaks))
+        )
 
     seen_ids = {}
     for index, tweak in enumerate(tweaks):
@@ -379,6 +459,31 @@ def validate_catalog(reporter):
             reporter.error(
                 "%s: non-reversible tweak must be Medium risk or "
                 "higher, got 'Low'" % where
+            )
+        # Dangerous-category rules.
+        category = tweak.get("category")
+        if risk == "High":
+            if category != DANGEROUS_CATEGORY:
+                reporter.error(
+                    "%s: High-risk tweak must be in category %r, got %r"
+                    % (where, DANGEROUS_CATEGORY, category)
+                )
+            if tweak_profiles:
+                reporter.error(
+                    "%s: High-risk tweak must not belong to any "
+                    "profile (manual only), got %r" % (where, tweak_profiles)
+                )
+            description = tweak.get("description")
+            if not (isinstance(description, str)
+                    and description.startswith("WARNING:")):
+                reporter.error(
+                    "%s: High-risk tweak description must start "
+                    "with 'WARNING:'" % where
+                )
+        if category == DANGEROUS_CATEGORY and risk != "High":
+            reporter.error(
+                "%s: category %r may only contain High-risk tweaks, "
+                "got risk %r" % (where, DANGEROUS_CATEGORY, risk)
             )
 
         actions = tweak.get("actions")
@@ -650,6 +755,10 @@ def print_summary(catalog):
     for profile in sorted(set(by_profile) - set(EXPECTED_PROFILES)):
         print("    %-12s %d (unknown profile)" % (profile, by_profile[profile]))
     print("    %-12s %d" % ("(manual only)", manual_only))
+    dangerous = sum(
+        1 for t in tweaks if t.get("category") == DANGEROUS_CATEGORY
+    )
+    print("  Dangerous (Advanced): %d" % dangerous)
     print("  By risk:")
     for risk in RISKS:
         print("    %-12s %d" % (risk, by_risk.get(risk, 0)))

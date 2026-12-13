@@ -14,6 +14,25 @@ tweak groups were kept, reworked, or removed, and why.
 
 ### Added
 
+- **191-tweak catalog** (up from 65): more shell/Explorer/visual cleanup,
+  input tuning, privacy and Edge toggles, 24 individually selectable
+  services, 13 scheduled tasks and 37 per-app debloat entries.
+  Profiles: Safe 15, Balanced 58, Gaming 25, Lightweight 97.
+- **☠️ Dangerous (Advanced) category:** 34 high-risk, manual-only tweaks
+  (timer/BCD, priority, power-setting, memory-management, update-deferral
+  and feature-breaking service tweaks), collapsed and locked in the GUI
+  until an explicit acknowledgement; unticking it clears the selection.
+  The engine makes a verified restore point absolutely mandatory when
+  any Dangerous tweak is selected, ignoring the no-restore-point override.
+- **Richer GUI icons:** emoji for profiles, categories, risk levels and
+  action buttons, keeping the author credit, copyright footer and
+  dark/light mode toggle.
+- **New allowlisted action types:** `powerSetting` (core parking, USB
+  selective suspend, PCIe link state) and `bcdedit`
+  (`disabledynamictick`, `useplatformclock` only), plus
+  `disableMemoryCompression` and `disableReservedStorage` commands —
+  all with before-state capture and manifest rollback.
+
 - **Graphical interface** (WPF, English) launched by
   `Launch-Auto-Optimize.bat`, which self-elevates to administrator before
   starting the GUI.
@@ -62,10 +81,10 @@ The following categories from 1.0 were deliberately **not** carried over.
 Rationale for each is in [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md).
 
 - Disabling Windows Defender, the Windows Firewall, UAC, or Windows Update.
-- HPET / dynamic-tick (`bcdedit`) timer tweaks and other dangerous BCD
-  changes.
-- Forced MTU values, and bulk disabling of IPv6 or RSS.
-- CPU core unparking.
+- Forced MTU values and bulk disabling of RSS. (HPET/dynamic-tick,
+  IPv6-off and core-parking tweaks now exist only as locked,
+  manual-only Dangerous entries with mandatory restore point.)
+- Per-interface Nagle (`TcpAckFrequency` / `TCPNoDelay`) hacks.
 - Deleting or disabling the pagefile.
 - Registry cleaners and "RAM booster" / memory-trimming features.
 - Nagle's algorithm and GPU-priority "placebo" registry tweaks.
@@ -75,5 +94,9 @@ Rationale for each is in [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md).
 
 - No hard-coded passwords or secrets anywhere in the codebase.
 - Applying changes is impossible without a successful System Restore Point
-  and a written backup manifest.
-- Nothing in the tool weakens Windows security features.
+  and a written backup manifest; for Dangerous tweaks the restore point
+  cannot be overridden at all.
+- Defender, the firewall and UAC are never disabled, and the pagefile is
+  never deleted, in any category including Dangerous. Dangerous update
+  deferral is the one deliberate security trade-off and is labelled as
+  such.

@@ -14,8 +14,12 @@
       * Every tweak is isolated: one failure never aborts the whole run.
       * -WhatIf (dry run) reports what would change and changes nothing.
 
-    This module never disables Windows Defender, the firewall, UAC or
-    Windows Update, and contains no timer/BCD/network-stack hacks.
+    Dangerous (High risk) tweaks live in their own catalog category, are
+    never part of a profile, and make the restore point absolutely
+    mandatory: -AllowNoRestorePoint is ignored when any selected tweak
+    is High risk. This module never disables Windows Defender, the
+    firewall or UAC, never deletes the pagefile, and contains no
+    registry-cleaner / RAM-booster features, in any category.
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -24,7 +28,17 @@ $script:ModuleRoot   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script:CatalogPath  = Join-Path $script:ModuleRoot 'tweaks.json'
 $script:BackupRoot   = Join-Path $env:ProgramData 'AutoOptimize\Backups'
 $script:LogFile = $null
-$script:SupportedCommands = @('flushDns', 'cleanTemp', 'disableHibernation')
+$script:SupportedCommands = @('flushDns', 'cleanTemp', 'disableHibernation',
+    'disableMemoryCompression', 'disableReservedStorage')
+# Allowlisted power settings (subgroup GUID -> setting GUIDs) and BCD
+# elements. The catalog can only reference these; arbitrary commands,
+# power settings or BCD elements from JSON are rejected.
+$script:AllowedPowerSettings = @{
+    '54533251-82be-4824-96c1-47b60b740d00' = @('0cc5b647-c1df-4637-891a-dec35c318583') # processor / core parking min cores
+    '2a737441-1930-4402-8d77-b2bebba308a3' = @('48e6b7a6-50f5-4782-a5dd-921323c3a57') # USB selective suspend
+    '501a4d13-42af-4429-9fd1-a8218c268e20' = @('ee12f906-d277-404b-b6da-e5fa1a576df5') # PCIe link state
+}
+$script:AllowedBcdElements = @('disabledynamictick', 'useplatformclock')
 $script:PowerSchemes = @{
     HighPerformance     = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
     UltimatePerformance = 'e9a42b02-d5df-448d-aa00-03f14749eb61'
@@ -156,6 +170,53 @@ function Get-AOHibernationState {
     } catch { return [ordered]@{ exists = $false; enabled = $null } }
 }
 
+function Get-AOPowerSettingState {
+    param([Parameter(Mandatory)]$Action)
+    $state = [ordered]@{ exists = $false; acValue = $null; dcValue = $null }
+    try {
+        $out = (& powercfg /query scheme_current $Action.subgroup $Action.setting 2>$null) -join "`n"
+        if ($out -match '(?im)Current AC Power Setting Index:\s*0x([0-9a-f]+)') {
+            $state.acValue = [Convert]::ToInt64($Matches[1], 16); $state.exists = $true
+        }
+        if ($out -match '(?im)Current DC Power Setting Index:\s*0x([0-9a-f]+)') {
+            $state.dcValue = [Convert]::ToInt64($Matches[1], 16); $state.exists = $true
+        }
+    } catch { }
+    return $state
+}
+
+function Get-AOBcdState {
+    param([Parameter(Mandatory)][string]$Element)
+    $state = [ordered]@{ exists = $false; value = $null }
+    try {
+        $out = (& bcdedit /enum '{current}' 2>$null) -join "`n"
+        if ($out -match ('(?im)^' + [regex]::Escape($Element) + '\s+(\S+)')) {
+            $state.exists = $true; $state.value = $Matches[1]
+        }
+    } catch { }
+    return $state
+}
+
+function Get-AOCommandBeforeState {
+    param([Parameter(Mandatory)][string]$Command)
+    switch ($Command) {
+        'disableHibernation' { Get-AOHibernationState }
+        'disableMemoryCompression' {
+            try {
+                $agent = Get-MMAgent -ErrorAction Stop
+                [ordered]@{ exists = $true; enabled = [bool]$agent.MemoryCompression }
+            } catch { [ordered]@{ exists = $false; enabled = $null } }
+        }
+        'disableReservedStorage' {
+            try {
+                $state = Get-WindowsReservedStorageState -ErrorAction Stop
+                [ordered]@{ exists = $true; enabled = ($state.ReservedStorageState -eq 'Enabled') }
+            } catch { [ordered]@{ exists = $false; enabled = $null } }
+        }
+        default { [ordered]@{ exists = $true; note = 'One-time action; nothing to restore.' } }
+    }
+}
+
 function Get-AOActionBeforeState {
     param([Parameter(Mandatory)]$Action)
     switch ($Action.type) {
@@ -164,10 +225,9 @@ function Get-AOActionBeforeState {
         'scheduledTask' { Get-AOTaskState -TaskPath $Action.taskPath -TaskName $Action.taskName }
         'powerPlan'     { [ordered]@{ exists = $true; activeGuid = Get-AOActivePowerPlan } }
         'appx'          { Get-AOAppxState -PackageName $Action.packageName }
-        'command' {
-            if ($Action.command -eq 'disableHibernation') { Get-AOHibernationState }
-            else { [ordered]@{ exists = $true; note = 'One-time action; nothing to restore.' } }
-        }
+        'powerSetting'  { Get-AOPowerSettingState -Action $Action }
+        'bcdedit'       { Get-AOBcdState -Element $Action.element }
+        'command'       { Get-AOCommandBeforeState -Command $Action.command }
         default { throw "Unsupported action type: $($Action.type)" }
     }
 }
@@ -180,12 +240,19 @@ function Format-AOAction {
         'scheduledTask' { "Disable scheduled task $($Action.taskPath)$($Action.taskName)" }
         'powerPlan'     { "Activate $($Action.scheme) power plan" }
         'appx'          { "Uninstall app package $($Action.packageName) (current user)" }
+        'powerSetting'  { "Set power setting $($Action.setting) (subgroup $($Action.subgroup)) AC=$($Action.acValue) on the active scheme" }
+        'bcdedit'       {
+            if ($null -eq $Action.value) { "Delete BCD value $($Action.element) from {current} (restart required)" }
+            else { "Set BCD $($Action.element)=$($Action.value) on {current} (restart required)" }
+        }
         'command' {
             switch ($Action.command) {
-                'flushDns'           { 'Flush the DNS resolver cache' }
-                'cleanTemp'          { 'Delete temporary files older than 7 days' }
-                'disableHibernation' { 'Disable hibernation (also disables Fast Startup)' }
-                default              { "Run command $($Action.command)" }
+                'flushDns'                 { 'Flush the DNS resolver cache' }
+                'cleanTemp'                { 'Delete temporary files older than 7 days' }
+                'disableHibernation'       { 'Disable hibernation (also disables Fast Startup)' }
+                'disableMemoryCompression' { 'Disable memory compression (restart required)' }
+                'disableReservedStorage'   { 'Disable Windows Reserved Storage' }
+                default                    { "Run command $($Action.command)" }
             }
         }
         default { "Unknown action $($Action.type)" }
@@ -207,6 +274,8 @@ function Get-AOTweakPreview {
                 'registry' { if ($before.exists) { "current: $($before.value)" } else { 'current: (not set)' } }
                 'service'  { if ($before.exists) { "current: $($before.startType)/$($before.status)" } else { 'current: (service not found)' } }
                 'appx'     { if ($before.exists) { 'current: installed' } else { 'current: not installed' } }
+                'powerSetting' { if ($before.exists) { "current: AC=$($before.acValue) DC=$($before.dcValue)" } else { 'current: (unknown)' } }
+                'bcdedit'  { if ($before.exists) { "current: $($before.value)" } else { 'current: (not set)' } }
                 default    { '' }
             }
             if ($beforeText) { "$(Format-AOAction $action)  [$beforeText]" } else { Format-AOAction $action }
@@ -365,6 +434,46 @@ function Invoke-AOCommandAction {
             & powercfg /hibernate off
             if ($LASTEXITCODE -ne 0) { throw "powercfg /hibernate off failed with exit code $LASTEXITCODE." }
         }
+        'disableMemoryCompression' {
+            Disable-MMAgent -MemoryCompression -ErrorAction Stop
+            Write-AOLog 'Memory compression disabled. Restart required.' -Level Warning -OnLog $OnLog
+        }
+        'disableReservedStorage' {
+            Disable-WindowsReservedStorageState -ErrorAction Stop | Out-Null
+            Write-AOLog 'Reserved Storage disabled.' -Level Success -OnLog $OnLog
+        }
+    }
+}
+
+function Invoke-AOPowerSettingAction {
+    param([Parameter(Mandatory)]$Action)
+    $allowed = $script:AllowedPowerSettings[$Action.subgroup]
+    if (-not $allowed -or $allowed -notcontains $Action.setting) {
+        throw "Power setting $($Action.subgroup)/$($Action.setting) is not in the allowlist."
+    }
+    & powercfg /setacvalueindex scheme_current $Action.subgroup $Action.setting $Action.acValue
+    if ($LASTEXITCODE -ne 0) { throw "powercfg /setacvalueindex failed with exit code $LASTEXITCODE." }
+    if ($null -ne $Action.PSObject.Properties['dcValue'] -and $null -ne $Action.dcValue) {
+        & powercfg /setdcvalueindex scheme_current $Action.subgroup $Action.setting $Action.dcValue
+        if ($LASTEXITCODE -ne 0) { throw "powercfg /setdcvalueindex failed with exit code $LASTEXITCODE." }
+    }
+    & powercfg /setactive scheme_current
+    if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive failed with exit code $LASTEXITCODE." }
+}
+
+function Invoke-AOBcdAction {
+    param([Parameter(Mandatory)]$Action, [scriptblock]$OnLog)
+    if ($script:AllowedBcdElements -notcontains $Action.element) {
+        throw "BCD element '$($Action.element)' is not in the allowlist."
+    }
+    if ($null -eq $Action.value) {
+        & bcdedit /deletevalue '{current}' $Action.element 2>$null | Out-Null
+        # Deleting a value that was never set is fine (already default).
+        Write-AOLog "BCD value $($Action.element) deleted (or was not set). Restart required." -Level Warning -OnLog $OnLog
+    } else {
+        & bcdedit /set '{current}' $Action.element $Action.value | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "bcdedit /set $($Action.element) failed with exit code $LASTEXITCODE." }
+        Write-AOLog "BCD $($Action.element)=$($Action.value) set. Restart required." -Level Warning -OnLog $OnLog
     }
 }
 
@@ -386,6 +495,8 @@ function Invoke-AOAction {
         'scheduledTask' { Invoke-AOTaskAction -Action $Action }
         'powerPlan'     { Invoke-AOPowerPlanAction -Action $Action -OnLog $OnLog }
         'command'       { Invoke-AOCommandAction -Action $Action -OnLog $OnLog }
+        'powerSetting'  { Invoke-AOPowerSettingAction -Action $Action }
+        'bcdedit'       { Invoke-AOBcdAction -Action $Action -OnLog $OnLog }
         'appx'          { Invoke-AOAppxAction -Action $Action -OnLog $OnLog }
         default         { throw "Unsupported action type: $($Action.type)" }
     }
@@ -445,6 +556,17 @@ function Invoke-AOTweaks {
     }
 
     # 1) Restore point first. Stop if it cannot be verified.
+    #    High-risk (Dangerous) tweaks make it absolutely mandatory:
+    #    the explicit override is ignored for them.
+    $dangerous = @($selected | Where-Object { $_.risk -eq 'High' })
+    if ($dangerous.Count -gt 0) {
+        Write-AOLog ("{0} Dangerous (High risk) tweak(s) selected: {1}. A verified restore point is mandatory; the no-restore-point override does not apply." -f `
+            $dangerous.Count, (($dangerous | ForEach-Object name) -join '; ')) -Level Warning -OnLog $OnLog
+        if ($AllowNoRestorePoint) {
+            Write-AOLog 'Ignoring -AllowNoRestorePoint because Dangerous tweaks are selected.' -Level Warning -OnLog $OnLog
+            $AllowNoRestorePoint = $false
+        }
+    }
     $rp = New-AORestorePoint -OnLog $OnLog
     $summary.RestorePoint = $rp
     if (-not $rp.Success) {
@@ -591,10 +713,41 @@ function Restore-AOBackup {
                         $manual += "App $($a.packageName) was removed; reinstall it from the Microsoft Store if needed."
                     }
                 }
+                'powerSetting' {
+                    if ($before.exists) {
+                        if ($null -ne $before.acValue) {
+                            & powercfg /setacvalueindex scheme_current $a.subgroup $a.setting $before.acValue
+                            if ($LASTEXITCODE -ne 0) { throw 'powercfg /setacvalueindex (undo) failed.' }
+                        }
+                        if ($null -ne $before.dcValue) {
+                            & powercfg /setdcvalueindex scheme_current $a.subgroup $a.setting $before.dcValue
+                            if ($LASTEXITCODE -ne 0) { throw 'powercfg /setdcvalueindex (undo) failed.' }
+                        }
+                        & powercfg /setactive scheme_current | Out-Null
+                        $restored++
+                    } else { $manual += "Previous power setting $($a.setting) was unknown; check powercfg manually." }
+                }
+                'bcdedit' {
+                    if ($before.exists) {
+                        & bcdedit /set '{current}' $a.element $before.value | Out-Null
+                        if ($LASTEXITCODE -ne 0) { throw "bcdedit /set $($a.element) (undo) failed." }
+                    } else {
+                        & bcdedit /deletevalue '{current}' $a.element 2>$null | Out-Null
+                    }
+                    Write-AOLog "BCD $($a.element) restored. Restart required." -Level Warning -OnLog $OnLog
+                    $restored++
+                }
                 'command' {
                     if ($a.command -eq 'disableHibernation' -and $before.enabled) {
                         & powercfg /hibernate on
                         if ($LASTEXITCODE -ne 0) { throw 'powercfg /hibernate on failed.' }
+                        $restored++
+                    } elseif ($a.command -eq 'disableMemoryCompression' -and $before.enabled) {
+                        Enable-MMAgent -MemoryCompression -ErrorAction Stop
+                        Write-AOLog 'Memory compression re-enabled. Restart required.' -Level Warning -OnLog $OnLog
+                        $restored++
+                    } elseif ($a.command -eq 'disableReservedStorage' -and $before.enabled) {
+                        Enable-WindowsReservedStorageState -ErrorAction Stop | Out-Null
                         $restored++
                     } elseif ($a.command -eq 'cleanTemp') {
                         $manual += 'Deleted temporary files cannot be restored (they were older than 7 days).'

@@ -17,13 +17,15 @@
 Windows 11, with a graphical interface, reversible changes, and safety
 guardrails first.
 
-Auto Optimize applies a curated set of well-understood Windows settings —
-Game Mode, background capture, power plans, visual effects, advertising and
-suggestion toggles, basic telemetry controls, Widgets / Search highlights,
-Storage Sense, old temporary-file cleanup, DNS cache flushing, and
-individually selected services and pre-installed apps (Appx). Every change
-is described in a declarative catalog (`src/tweaks.json`), can be previewed
-before it is applied, and is recorded so it can be rolled back.
+Auto Optimize applies **191 tweaks** from a declarative catalog
+(`src/tweaks.json`): Game Mode and input latency, power plans, visual
+effects, Explorer/shell cleanup, advertising and suggestion toggles,
+privacy and telemetry controls, Edge background features, individually
+selected services and scheduled tasks, per-app debloat (Appx), Storage
+Sense, old temporary-file cleanup, and DNS cache flushing. Every change
+can be previewed before it is applied and is recorded so it can be
+rolled back. A separate locked **☠️ Dangerous (Advanced)** section holds
+34 high-risk tweaks for advanced users only (see below).
 
 > 💬 **Honest expectations:** Auto Optimize does **not** promise any quantified
 > FPS or performance gain. Effects depend on your hardware, drivers, and
@@ -59,7 +61,7 @@ No installer is required; the tool runs from the folder you extracted it to.
      and tick individual tweaks.
    - Use **Preview (dry-run)** to see exactly what would change without
      changing anything.
-   - Click **Apply**. A System Restore Point and a backup manifest are
+   - Click **⚡ Apply selected**. A System Restore Point and a backup manifest are
      created first (mandatory — see below); only then are tweaks applied.
    - Use **Rollback** and select a previous backup to undo a session.
    - Optional maintenance tasks (SFC / DISM) are separate, explicit actions
@@ -74,9 +76,9 @@ selection before anything is applied.
 | Profile | Intent |
 | --- | --- |
 | 🛡️ **Safe** (15 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
-| ⚖️ **Balanced** (32 tweaks) | Adds High Performance power plan, mouse-acceleration off, Widgets/Bing search off, basic telemetry minimum, Copilot/Recall off, Edge background off, Delivery Optimization LAN-only, temp cleanup (>7 days), and a few clearly-described optional services. |
-| 🎮 **Gaming** (17 tweaks) | Focused set: Game Mode, capture off, Ultimate/High Performance power plans, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration and Sticky Keys prompts off, background apps off. |
-| 🪶 **Lightweight** (37 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps off, more optional services and scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying. |
+| ⚖️ **Balanced** (58 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
+| 🎮 **Gaming** (25 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate/High Performance power plans, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
+| 🪶 **Lightweight** (97 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
 
 Individual categories available across profiles include:
 
@@ -91,8 +93,48 @@ Individual categories available across profiles include:
   changes).
 - ⚙️ **Services:** each service is an individual opt-in item — nothing is
   disabled in bulk.
-- 🧹 **Debloat:** each Appx package is selected individually; nothing is
-  removed in bulk.
+- 🕒 **Scheduled tasks:** telemetry, feedback, diagnostics and maintenance
+  tasks, each individually selectable.
+- 🧹 **Debloat:** 37 Appx packages (Teams, Outlook, Copilot, Spotify,
+  Disney+, Candy Crush, Xbox, Skype, Maps, Clipchamp, …), each selected
+  individually; nothing is removed in bulk.
+- ☠️ **Dangerous (Advanced):** 34 high-risk tweaks, locked by default
+  (next section).
+
+## ☠️ Dangerous (Advanced) tweaks
+
+The **⚠️ Dangerous (Advanced)** category holds 34 high-risk tweaks:
+fullscreen-optimizations and MPO off, network throttling /
+SystemResponsiveness / Win32PrioritySeparation, MMCSS and csrss priority,
+power throttling, core parking, USB selective suspend and PCIe link-state
+power settings, dynamic-tick and HPET BCD changes, memory compression,
+Prefetch, NTFS last-access/8.3 names, LargeSystemCache, paging executive,
+page combining, Windows Update notify-only and update deferral, driver
+updates via Windows Update, Delivery Optimization off, IPv6 off, GPU TDR
+delay, automatic maintenance, Reserved Storage, the defrag/TRIM task,
+BITS, Bluetooth, Print Spooler, Windows Search indexing, and removing the
+Widgets platform package.
+
+Rules enforced by the GUI **and** the engine:
+
+- 🔒 **Locked by default.** The section is collapsed with a red warning
+  border, and its checkboxes stay disabled until you tick
+  *"I understand these tweaks can break features or destabilize Windows…"*.
+  Unticking the acknowledgement clears any Dangerous selection.
+- 🎛️ **Never in a profile.** Dangerous tweaks are manual-only; Safe,
+  Balanced, Gaming and Lightweight can never select them.
+- ⏪ **Restore point is absolutely mandatory.** If any Dangerous tweak is
+  selected, the "apply without a restore point" override is ignored —
+  applying stops unless a fresh restore point is created and verified.
+- ⚠️ Every Dangerous description starts with a warning naming what can
+  break. Read it, change one thing at a time, and benchmark before/after.
+
+Some things are **not offered even here**, because they open security
+holes or break networking without credible optimization benefit:
+permanently disabling Windows Defender, the firewall or UAC, deleting
+the pagefile, forced MTU values, per-interface Nagle (`TcpAckFrequency` /
+`TCPNoDelay`) hacks, registry cleaners, "RAM boosters", and any
+hard-coded password.
 
 ## 🛡️ Safety model
 
@@ -123,6 +165,9 @@ Safety is enforced by the engine, not left to the user interface:
    explicitly invoked actions. They are not bundled into profile applies.
 7. 🔑 **No hard-coded passwords or secrets.** The tool contains no embedded
    credentials of any kind.
+8. ☠️ **Dangerous tweaks are gated twice:** locked in the GUI until an
+   explicit acknowledgement, and the engine refuses to apply them
+   without a verified restore point.
 
 ## ⚠️ Limitations
 
@@ -140,8 +185,10 @@ Safety is enforced by the engine, not left to the user interface:
 - **Per-machine differences.** Settings that do not exist on your Windows
   build or hardware are skipped and reported in the log rather than forced.
 - **Not a security tool.** Auto Optimize never disables Windows Defender,
-  the firewall, UAC, or Windows Update, and it does not replace keeping
-  Windows and drivers up to date.
+  the firewall or UAC, and never deletes the pagefile. The Dangerous
+  section can delay Windows Update / driver updates — that trades
+  security for stability and is your responsibility to undo. Nothing here
+  replaces keeping Windows and drivers up to date.
 
 ## 🗂️ Project structure
 

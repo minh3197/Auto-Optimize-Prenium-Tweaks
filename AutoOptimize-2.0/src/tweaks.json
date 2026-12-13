@@ -1205,40 +1205,6 @@
       ]
     },
     {
-      "id": "svc-print-spooler",
-      "category": "Services",
-      "name": "Disable Print Spooler",
-      "description": "WARNING: printing and PDF print queues stop working until re-enabled.",
-      "risk": "Medium",
-      "profiles": [],
-      "requiresReboot": false,
-      "reversible": true,
-      "actions": [
-        {
-          "type": "service",
-          "name": "Spooler",
-          "startupType": "Disabled"
-        }
-      ]
-    },
-    {
-      "id": "svc-windows-search",
-      "category": "Services",
-      "name": "Set Windows Search to Manual",
-      "description": "Reduces indexing load but makes file/Outlook search slower or incomplete until the service starts.",
-      "risk": "Medium",
-      "profiles": [],
-      "requiresReboot": false,
-      "reversible": true,
-      "actions": [
-        {
-          "type": "service",
-          "name": "WSearch",
-          "startupType": "Manual"
-        }
-      ]
-    },
-    {
       "id": "task-ceip-off",
       "category": "Scheduled tasks",
       "name": "Disable Customer Experience Improvement task",
@@ -1505,6 +1471,2638 @@
         {
           "type": "appx",
           "packageName": "Microsoft.MicrosoftOfficeHub"
+        }
+      ]
+    },
+    {
+      "id": "cortana-off",
+      "category": "Shell",
+      "name": "Disable Cortana",
+      "description": "Stops Cortana running and listening in the background, freeing a little CPU/RAM. Trade-off: Cortana voice features stop working.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "AllowCortana",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCortanaButton",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "start-recommended-off",
+      "category": "Shell",
+      "name": "Hide Start menu Recommended section",
+      "description": "Removes the Recommended feed from Start so it opens cleaner and does less background work. Trade-off: recently used files/apps no longer appear there.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "HideRecommendedSection",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "snap-assist-flyout-off",
+      "category": "Visual",
+      "name": "Disable Snap Assist flyout",
+      "description": "Stops the snap-layout flyout appearing when dragging windows, reducing shell interruptions. Trade-off: you lose the visual snap suggestions.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "EnableSnapAssistFlyout",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "aero-shake-off",
+      "category": "Visual",
+      "name": "Disable Aero Shake",
+      "description": "Prevents accidentally minimizing every other window when shaking a title bar during games/work. Trade-off: the shake gesture stops working.",
+      "risk": "Low",
+      "profiles": [
+        "Gaming",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "DisallowShaking",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "aero-peek-off",
+      "category": "Visual",
+      "name": "Disable Aero Peek",
+      "description": "Turns off the desktop peek preview, saving a little DWM work. Trade-off: hovering Show Desktop no longer previews the desktop.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\DWM",
+          "name": "EnableAeroPeek",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "drag-full-windows-off",
+      "category": "Visual",
+      "name": "Show window outline while dragging",
+      "description": "Windows drag as an outline instead of full content, cutting GPU redraw work on weak graphics. Trade-off: dragging looks old-fashioned.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "DragFullWindows",
+          "value": "0",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "tooltip-delay-fast",
+      "category": "Visual",
+      "name": "Faster tooltip / hover response",
+      "description": "Menus and tooltips react after 100 ms instead of the default delay, so the shell feels snappier. Trade-off: tooltips may appear when you did not want them.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "MouseHoverTime",
+          "value": "100",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "explorer-compact-mode",
+      "category": "Explorer",
+      "name": "File Explorer compact mode",
+      "description": "Denser file lists mean less scrolling and rendering in large folders. Trade-off: rows are tighter and harder to click on touch screens.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "UseCompactMode",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "show-hidden-files",
+      "category": "Explorer",
+      "name": "Show hidden files and folders",
+      "description": "Makes hidden items visible for troubleshooting. Trade-off: system folders become visible and could be deleted by mistake.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "recent-files-off",
+      "category": "Explorer",
+      "name": "Hide recent files in Explorer and Jump Lists",
+      "description": "Stops Explorer tracking and rendering recent/frequent files, a small privacy and shell win. Trade-off: Quick Access and Jump Lists lose history.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowRecent",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowFrequent",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackDocs",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "app-launch-tracking-off",
+      "category": "Privacy",
+      "name": "Disable app launch tracking",
+      "description": "Stops Windows recording which apps you launch to personalize Start. Trade-off: Start suggestions become less personal.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackProgs",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "thumbnail-cache-off",
+      "category": "Explorer",
+      "name": "Disable thumbnail cache",
+      "description": "Explorer stops writing thumbnail cache files, reducing disk writes. Trade-off: photo/video folders regenerate thumbnails every visit and can feel slower.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "DisableThumbnailCache",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "task-view-button-off",
+      "category": "Shell",
+      "name": "Hide Task View button",
+      "description": "Removes the Task View button from the taskbar for a cleaner shell. Trade-off: virtual desktops need the Win+Tab shortcut instead.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "chat-taskbar-off",
+      "category": "Shell",
+      "name": "Hide Chat (Teams) taskbar icon",
+      "description": "Removes the consumer Chat icon so Teams does not sit in the taskbar. Trade-off: one-click Chat access disappears.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarMn",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "people-bar-off",
+      "category": "Shell",
+      "name": "Hide People bar (Windows 10)",
+      "description": "Removes the People button from the Windows 10 taskbar. Trade-off: pinned contacts disappear from the taskbar.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\People",
+          "name": "PeopleBand",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "news-feeds-policy-off",
+      "category": "Shell",
+      "name": "Disable News and interests by policy",
+      "description": "Policy-level off switch for the Widgets/news feed so it cannot quietly return. Trade-off: the news widget is unavailable.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Feeds",
+          "name": "EnableFeeds",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "web-search-policy-off",
+      "category": "Shell",
+      "name": "Disable web search in Windows Search (policy)",
+      "description": "Search only looks on this PC, so results are faster and no queries leave the machine. Trade-off: no web results in Search.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "DisableWebSearch",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "ink-workspace-off",
+      "category": "Shell",
+      "name": "Disable Windows Ink Workspace",
+      "description": "Stops the pen workspace button and its background components. Trade-off: pen shortcut features stop working.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsInkWorkspace",
+          "name": "AllowWindowsInkWorkspace",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "keyboard-repeat-fast",
+      "category": "Gaming",
+      "name": "Fast keyboard repeat (delay 0, rate max)",
+      "description": "Held keys repeat sooner and faster, which helps movement keys and text editing. Trade-off: accidental double letters are more likely.",
+      "risk": "Low",
+      "profiles": [
+        "Gaming",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "KeyboardDelay",
+          "value": "0",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "KeyboardSpeed",
+          "value": "31",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "mouse-keys-off",
+      "category": "Gaming",
+      "name": "Disable Mouse Keys shortcut",
+      "description": "Prevents the numeric-keypad mouse control from activating mid-game. Trade-off: Mouse Keys accessibility feature stops working.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility\\MouseKeys",
+          "name": "Flags",
+          "value": "62",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "foreground-lock-timeout-zero",
+      "category": "Gaming",
+      "name": "Remove foreground lock timeout",
+      "description": "Apps can take focus immediately instead of flashing in the taskbar, reducing alt-tab friction. Trade-off: background apps may steal focus.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "ForegroundLockTimeout",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "hung-app-timeout-fast",
+      "category": "System",
+      "name": "Faster hung-app handling",
+      "description": "Windows offers to close unresponsive apps sooner and ends tasks faster at shutdown. Trade-off: apps get less time to save work when closing.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "HungAppTimeout",
+          "value": "1000",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "WaitToKillAppTimeout",
+          "value": "2000",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "AutoEndTasks",
+          "value": "1",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "game-bar-startup-panel-off",
+      "category": "Gaming",
+      "name": "Disable Game Bar startup panel",
+      "description": "Game Bar opens without its startup widget panel, so it loads lighter. Trade-off: widget shortcuts are one click further away.",
+      "risk": "Low",
+      "profiles": [
+        "Gaming",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "ShowStartupPanel",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "UseNexusForGameBarEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "notification-sounds-off",
+      "category": "Shell",
+      "name": "Disable notification sounds",
+      "description": "Notifications stay visual only, removing constant audio interruptions. Trade-off: you may miss alerts you relied on hearing.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings",
+          "name": "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "clipboard-history-off",
+      "category": "Privacy",
+      "name": "Disable clipboard history",
+      "description": "Win+V history stops storing everything you copy, saving a little memory and improving privacy. Trade-off: clipboard history is unavailable.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Clipboard",
+          "name": "EnableClipboardHistory",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "AllowClipboardHistory",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "clipboard-cloud-sync-off",
+      "category": "Privacy",
+      "name": "Disable cloud clipboard sync",
+      "description": "Copied content is no longer synced to your other devices. Trade-off: cross-device paste stops working.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "AllowCrossDeviceClipboard",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "cross-device-off",
+      "category": "Privacy",
+      "name": "Disable cross-device experiences (Nearby sharing / shared experiences)",
+      "description": "Stops Nearby sharing and app handoff between devices, removing background discovery traffic. Trade-off: sharing to nearby PCs and phone handoff stop working.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableCdp",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "sync-provider-ads-off",
+      "category": "Privacy",
+      "name": "Disable sync provider notifications and ads in Explorer",
+      "description": "Removes OneDrive/Office promotional notifications inside File Explorer. Trade-off: sync status tips also disappear.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "typing-insights-off",
+      "category": "Privacy",
+      "name": "Disable typing insights and input personalization",
+      "description": "Stops Windows collecting typing/inking data for personalization, reducing background input processing. Trade-off: text prediction gets less personal.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Input\\TIPC",
+          "name": "Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitTextCollection",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitInkCollection",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "contact-harvesting-off",
+      "category": "Privacy",
+      "name": "Disable contact harvesting for input personalization",
+      "description": "Windows stops mining contacts to improve typing suggestions. Trade-off: contact names may not autocomplete.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore",
+          "name": "HarvestContacts",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "location-off",
+      "category": "Privacy",
+      "name": "Disable location services",
+      "description": "Apps and Windows stop polling location sensors, saving battery and background work. Trade-off: Maps, weather and Find My Device lose precise location.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\DeviceAccess\\Global\\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
+          "name": "Value",
+          "value": "Deny",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "feedback-prompts-off",
+      "category": "Privacy",
+      "name": "Disable Windows feedback prompts",
+      "description": "Stops 'How likely are you to recommend Windows?' surveys. Trade-off: Microsoft gets less feedback from this PC.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Siuf\\Rules",
+          "name": "NumberOfSIUFInPeriod",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "error-reporting-ui-off",
+      "category": "System",
+      "name": "Disable Windows Error Reporting prompts",
+      "description": "Crash reporting dialogs and uploads are turned off, removing post-crash interruptions. Trade-off: Microsoft receives no crash data to fix bugs.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "compatibility-assistant-off",
+      "category": "System",
+      "name": "Disable Program Compatibility Assistant",
+      "description": "Stops Windows second-guessing old installers and showing compatibility prompts. Trade-off: genuinely incompatible programs may fail silently.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+          "name": "DisablePCA",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "onedrive-sync-off",
+      "category": "Background",
+      "name": "Disable OneDrive file sync",
+      "description": "OneDrive stops syncing and scanning files in the background, a common source of disk/CPU load. Trade-off: files no longer sync to the cloud automatically.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+          "name": "DisableFileSyncNGSC",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "store-auto-updates-off",
+      "category": "Background",
+      "name": "Disable automatic Microsoft Store app updates",
+      "description": "Store apps stop updating in the background during work or games. Trade-off: you must update apps manually to get fixes.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsStore",
+          "name": "AutoDownload",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-sidebar-off",
+      "category": "Background",
+      "name": "Disable Edge sidebar",
+      "description": "Removes the Edge sidebar and its background components. Trade-off: sidebar tools (search, shopping) disappear.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HubsSidebarEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-shopping-off",
+      "category": "Background",
+      "name": "Disable Edge shopping assistant",
+      "description": "Stops Edge scanning product pages for coupons, reducing page overhead. Trade-off: no automatic coupon suggestions.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeShoppingAssistantEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-recommendations-off",
+      "category": "Background",
+      "name": "Disable Edge recommendations and search suggestions",
+      "description": "Edge stops showing feature recommendations and sending address-bar keystrokes for suggestions. Trade-off: fewer search suggestions while typing.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowRecommendationsEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "SearchSuggestEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "autoplay-off",
+      "category": "System",
+      "name": "Disable AutoPlay",
+      "description": "Removable drives no longer auto-launch content, removing a background prompt and an infection vector. Trade-off: you open drives manually.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers",
+          "name": "DisableAutoplay",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "autorun-off",
+      "category": "System",
+      "name": "Disable AutoRun for all drive types",
+      "description": "Blocks autorun.inf execution from USB/optical media. Trade-off: setup discs must be started manually.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "NoDriveTypeAutoRun",
+          "value": 255,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "remote-assistance-off",
+      "category": "System",
+      "name": "Disable Remote Assistance",
+      "description": "Nobody can request remote control of this PC through Windows Remote Assistance. Trade-off: support sessions need another tool.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance",
+          "name": "fAllowToGetHelp",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "remote-desktop-off",
+      "category": "System",
+      "name": "Disable Remote Desktop",
+      "description": "Closes the RDP listening surface entirely. Trade-off: you cannot remote into this PC with Remote Desktop.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+          "name": "fDenyTSConnections",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "smb1-off",
+      "category": "System",
+      "name": "Disable SMBv1 server protocol",
+      "description": "Removes the obsolete, vulnerable SMB1 file-sharing protocol. Trade-off: very old NAS/printers that only speak SMB1 stop working.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+          "name": "SMB1",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "llmnr-off",
+      "category": "Network",
+      "name": "Disable LLMNR name resolution",
+      "description": "Stops link-local multicast name queries that can leak credentials on hostile networks. Trade-off: resolving names of devices without DNS may fail.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient",
+          "name": "EnableMulticast",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "svc-xbox-auth",
+      "category": "Services",
+      "name": "Disable Xbox Live Auth Manager service",
+      "description": "Xbox sign-in service stops running in the background. Trade-off: Xbox app/Game Pass sign-in may break.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "XblAuthManager",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-wer",
+      "category": "Services",
+      "name": "Disable Windows Error Reporting service",
+      "description": "Crash reports are no longer collected or uploaded in the background. Trade-off: no automatic crash diagnostics.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WerSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-pca",
+      "category": "Services",
+      "name": "Disable Program Compatibility Assistant service",
+      "description": "Stops compatibility monitoring of installers. Trade-off: old programs get no compatibility help.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "PcaSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-dmwappush",
+      "category": "Services",
+      "name": "Disable WAP Push message routing service",
+      "description": "Telemetry-adjacent push routing stops. Trade-off: some device-management messages may not arrive.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "dmwappushservice",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-cdp",
+      "category": "Services",
+      "name": "Disable Connected Devices Platform service",
+      "description": "Nearby sharing / phone continuity background service stops. Trade-off: cross-device features stop working.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "CDPSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-phone",
+      "category": "Services",
+      "name": "Disable Phone service",
+      "description": "Telephony state service used by Phone Link stops. Trade-off: Phone Link call features break.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "PhoneSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-wallet",
+      "category": "Services",
+      "name": "Disable Wallet service",
+      "description": "NFC wallet background service stops. Trade-off: tap-to-pay wallet features break.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WalletService",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-hotspot",
+      "category": "Services",
+      "name": "Disable mobile hotspot service",
+      "description": "Internet Connection Sharing hotspot service stops. Trade-off: Windows mobile hotspot stops working.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "icssvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-sensors",
+      "category": "Services",
+      "name": "Disable Sensor service",
+      "description": "Ambient light and other sensors stop being polled. Trade-off: auto-brightness and sensor apps break.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "SensorService",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-geolocation",
+      "category": "Services",
+      "name": "Disable Geolocation service",
+      "description": "Location tracking service stops. Trade-off: apps lose device location.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "lfsvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-insider",
+      "category": "Services",
+      "name": "Disable Windows Insider service",
+      "description": "Insider preview background service stops. Trade-off: Insider builds cannot be managed until re-enabled.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "wisvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-wpad",
+      "category": "Services",
+      "name": "Disable WinHTTP Web Proxy Auto-Discovery service",
+      "description": "Stops automatic proxy discovery traffic. Trade-off: corporate networks that rely on WPAD proxy detection may break.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WinHttpAutoProxySvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-scanner",
+      "category": "Services",
+      "name": "Disable Windows Image Acquisition (scanner/camera)",
+      "description": "Scanner/camera acquisition service stops. Trade-off: scanners and some cameras stop working.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "stisvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-biometric",
+      "category": "Services",
+      "name": "Disable Windows Biometric service",
+      "description": "Fingerprint/face sign-in service stops. Trade-off: Windows Hello biometric sign-in breaks.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WbioSrvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-touch-keyboard",
+      "category": "Services",
+      "name": "Disable Touch Keyboard and Handwriting service",
+      "description": "On-screen keyboard service stops. Trade-off: touch keyboard and handwriting input break on tablets.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "TabletInputService",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-disk-diagnostic-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Disk Diagnostic data collector",
+      "description": "Stops periodic disk diagnostic collection. Trade-off: fewer disk health diagnostics are gathered.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\DiskDiagnostic\\\\",
+          "taskName": "Microsoft-Windows-DiskDiagnosticDataCollector",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-power-efficiency-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Power Efficiency Diagnostics task",
+      "description": "Stops scheduled power-efficiency analysis scans. Trade-off: powercfg energy reports lose scheduled data.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Power Efficiency Diagnostics\\\\",
+          "taskName": "AnalyzeSystem",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-usb-ceip-off",
+      "category": "Scheduled tasks",
+      "name": "Disable USB CEIP task",
+      "description": "Stops USB telemetry collection. Trade-off: none for daily use.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\\\",
+          "taskName": "UsbCeip",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-kernel-ceip-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Kernel CEIP task",
+      "description": "Stops kernel telemetry collection. Trade-off: none for daily use.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\\\",
+          "taskName": "KernelCeipTask",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-bth-sqm-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Bluetooth SQM task",
+      "description": "Stops Bluetooth quality telemetry. Trade-off: none for daily use.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\\\",
+          "taskName": "BthSQM",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-program-data-updater-off",
+      "category": "Scheduled tasks",
+      "name": "Disable ProgramDataUpdater task",
+      "description": "Stops compatibility inventory uploads. Trade-off: compatibility database updates less often.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Application Experience\\\\",
+          "taskName": "ProgramDataUpdater",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-startup-app-task-off",
+      "category": "Scheduled tasks",
+      "name": "Disable StartupAppTask",
+      "description": "Stops startup-app inventory collection. Trade-off: none for daily use.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Application Experience\\\\",
+          "taskName": "StartupAppTask",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-wer-queue-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Error Reporting QueueReporting task",
+      "description": "Queued crash reports are no longer uploaded on a schedule. Trade-off: no crash diagnostics are sent.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Windows Error Reporting\\\\",
+          "taskName": "QueueReporting",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-feedback-dmclient-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Feedback DmClient tasks",
+      "description": "Stops feedback survey data collection. Trade-off: feedback prompts stop (usually desired).",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Feedback\\Siuf\\\\",
+          "taskName": "DmClient",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-feedback-dmclient-download-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Feedback DmClientOnScenarioDownload task",
+      "description": "Stops feedback scenario downloads. Trade-off: none for daily use.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Feedback\\Siuf\\\\",
+          "taskName": "DmClientOnScenarioDownload",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-regular-maintenance-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Regular Maintenance task",
+      "description": "Stops the scheduled automatic-maintenance wakeups. Trade-off: maintenance (updates, scans) runs less predictably.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\TaskScheduler\\\\",
+          "taskName": "Regular Maintenance",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "appx-teams-new",
+      "category": "App removal",
+      "name": "Remove Microsoft Teams (new)",
+      "description": "Uninstalls MSTeams for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "MSTeams"
+        }
+      ]
+    },
+    {
+      "id": "appx-outlook-new",
+      "category": "App removal",
+      "name": "Remove Outlook (new)",
+      "description": "Uninstalls Microsoft.OutlookForWindows for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.OutlookForWindows"
+        }
+      ]
+    },
+    {
+      "id": "appx-copilot-app",
+      "category": "App removal",
+      "name": "Remove Microsoft Copilot app",
+      "description": "Uninstalls Microsoft.Copilot for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Copilot"
+        }
+      ]
+    },
+    {
+      "id": "appx-spotify",
+      "category": "App removal",
+      "name": "Remove Spotify (sponsored)",
+      "description": "Uninstalls SpotifyAB.SpotifyMusic for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "SpotifyAB.SpotifyMusic"
+        }
+      ]
+    },
+    {
+      "id": "appx-disney",
+      "category": "App removal",
+      "name": "Remove Disney+ (sponsored)",
+      "description": "Uninstalls Disney.37853FC22B2CE for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Disney.37853FC22B2CE"
+        }
+      ]
+    },
+    {
+      "id": "appx-candy-crush",
+      "category": "App removal",
+      "name": "Remove Candy Crush Saga (sponsored)",
+      "description": "Uninstalls king.com.CandyCrushSaga for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "king.com.CandyCrushSaga"
+        }
+      ]
+    },
+    {
+      "id": "appx-paint-3d",
+      "category": "App removal",
+      "name": "Remove Paint 3D",
+      "description": "Uninstalls Microsoft.MSPaint for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.MSPaint"
+        }
+      ]
+    },
+    {
+      "id": "appx-3d-viewer",
+      "category": "App removal",
+      "name": "Remove 3D Viewer",
+      "description": "Uninstalls Microsoft.Microsoft3DViewer for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Microsoft3DViewer"
+        }
+      ]
+    },
+    {
+      "id": "appx-mixed-reality",
+      "category": "App removal",
+      "name": "Remove Mixed Reality Portal",
+      "description": "Uninstalls Microsoft.MixedReality.Portal for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.MixedReality.Portal"
+        }
+      ]
+    },
+    {
+      "id": "appx-maps",
+      "category": "App removal",
+      "name": "Remove Windows Maps",
+      "description": "Uninstalls Microsoft.WindowsMaps for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.WindowsMaps"
+        }
+      ]
+    },
+    {
+      "id": "appx-sticky-notes",
+      "category": "App removal",
+      "name": "Remove Sticky Notes",
+      "description": "Uninstalls Microsoft.MicrosoftStickyNotes for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.MicrosoftStickyNotes"
+        }
+      ]
+    },
+    {
+      "id": "appx-power-automate",
+      "category": "App removal",
+      "name": "Remove Power Automate",
+      "description": "Uninstalls Microsoft.PowerAutomateDesktop for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.PowerAutomateDesktop"
+        }
+      ]
+    },
+    {
+      "id": "appx-dev-home",
+      "category": "App removal",
+      "name": "Remove Dev Home",
+      "description": "Uninstalls Microsoft.Windows.DevHome for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Windows.DevHome"
+        }
+      ]
+    },
+    {
+      "id": "appx-quick-assist",
+      "category": "App removal",
+      "name": "Remove Quick Assist",
+      "description": "Uninstalls MicrosoftCorporationII.QuickAssist for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "MicrosoftCorporationII.QuickAssist"
+        }
+      ]
+    },
+    {
+      "id": "appx-xbox-app",
+      "category": "App removal",
+      "name": "Remove Xbox app",
+      "description": "Uninstalls Microsoft.GamingApp for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.GamingApp"
+        }
+      ]
+    },
+    {
+      "id": "appx-game-bar-app",
+      "category": "App removal",
+      "name": "Remove Xbox Game Bar app",
+      "description": "Uninstalls Microsoft.XboxGamingOverlay for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.XboxGamingOverlay"
+        }
+      ]
+    },
+    {
+      "id": "appx-skype",
+      "category": "App removal",
+      "name": "Remove Skype",
+      "description": "Uninstalls Microsoft.SkypeApp for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.SkypeApp"
+        }
+      ]
+    },
+    {
+      "id": "appx-cortana-app",
+      "category": "App removal",
+      "name": "Remove Cortana app",
+      "description": "Uninstalls Microsoft.549981C3F5F10 for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.549981C3F5F10"
+        }
+      ]
+    },
+    {
+      "id": "appx-mail-calendar",
+      "category": "App removal",
+      "name": "Remove Mail and Calendar (legacy)",
+      "description": "Uninstalls microsoft.windowscommunicationsapps for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "microsoft.windowscommunicationsapps"
+        }
+      ]
+    },
+    {
+      "id": "appx-photos",
+      "category": "App removal",
+      "name": "Remove Microsoft Photos",
+      "description": "Uninstalls Microsoft.Windows.Photos for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Windows.Photos"
+        }
+      ]
+    },
+    {
+      "id": "appx-camera",
+      "category": "App removal",
+      "name": "Remove Windows Camera",
+      "description": "Uninstalls Microsoft.WindowsCamera for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.WindowsCamera"
+        }
+      ]
+    },
+    {
+      "id": "appx-sound-recorder",
+      "category": "App removal",
+      "name": "Remove Sound Recorder",
+      "description": "Uninstalls Microsoft.WindowsSoundRecorder for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.WindowsSoundRecorder"
+        }
+      ]
+    },
+    {
+      "id": "appx-alarms",
+      "category": "App removal",
+      "name": "Remove Windows Alarms & Clock",
+      "description": "Uninstalls Microsoft.WindowsAlarms for the current user, freeing disk space and removing its background presence. Trade-off: reinstall from the Microsoft Store if you need it again; not auto-reversible.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.WindowsAlarms"
+        }
+      ]
+    },
+    {
+      "id": "svc-print-spooler",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Print Spooler",
+      "description": "WARNING: Disabling Print Spooler stops all printing and print-to-PDF, and some apps hang when enumerating printers. Only if this PC never prints. It does remove a historically exploited service.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "Spooler",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-windows-search",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Windows Search indexing service",
+      "description": "WARNING: Disabling WSearch stops file indexing; Start/Explorer searches become slow and Outlook search breaks. Can reduce disk/CPU on weak machines with huge file sets.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WSearch",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "danger-fso-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable fullscreen optimizations globally",
+      "description": "WARNING: Fullscreen optimizations are forced off for all games. This can reduce input latency in some titles but breaks alt-tab smoothness and can cause stutter or black screens in others. Only for users who test per game.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehaviorMode",
+          "value": 2,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_HonorUserFSEBehaviorMode",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehavior",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-mpo-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Multi-Plane Overlay (MPO)",
+      "description": "WARNING: Disables DWM multi-plane overlay. Can fix flicker/stutter on some GPU drivers but can also hurt compositing performance and break hardware overlay video. Only if you have a diagnosed MPO issue.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\Dwm",
+          "name": "OverlayTestMode",
+          "value": 5,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-network-throttling-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable network throttling index",
+      "description": "WARNING: Removes the multimedia network throttling cap. May help sustained throughput during media playback, but can starve audio/video and cause dropouts. Effect on game ping is usually nil.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "NetworkThrottlingIndex",
+          "value": 4294967295,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-system-responsiveness-zero",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Set SystemResponsiveness to 0",
+      "description": "WARNING: Background tasks get almost no reserved CPU share. Foreground apps may feel snappier, but audio, networking and background work can stutter or starve.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "SystemResponsiveness",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-win32-priority-separation",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Set Win32PrioritySeparation to 38 (short, variable, foreground boost)",
+      "description": "WARNING: Aggressive foreground quantum boosting. Can make the foreground app feel responsive but may cause background starvation, audio crackle and worse overall throughput.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+          "name": "Win32PrioritySeparation",
+          "value": 38,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-mmcss-games-priority",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Raise MMCSS Games task priority (GPU/CPU)",
+      "description": "WARNING: Games task gets high scheduling and GPU priority. May reduce frame-time spikes, but can starve system threads and cause audio/network glitches.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "GPU Priority",
+          "value": 8,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Priority",
+          "value": 6,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Scheduling Category",
+          "value": "High",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "SFIO Priority",
+          "value": "High",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "danger-csrss-priority",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Raise csrss.exe CPU and I/O priority",
+      "description": "WARNING: The client/server runtime gets high priority, which some claim reduces input latency. It can also destabilize the session, cause input lag spikes, or make the system unresponsive under load.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csrss.exe\\PerfOptions",
+          "name": "CpuPriorityClass",
+          "value": 4,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csrss.exe\\PerfOptions",
+          "name": "IoPriority",
+          "value": 3,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-power-throttling-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable power throttling",
+      "description": "WARNING: Background work is no longer throttled for efficiency. May help sustained workloads but increases heat, fan noise and battery drain, and can reduce boost headroom.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
+          "name": "PowerThrottlingOff",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-core-parking-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable CPU core parking (AC, minimum cores 100%)",
+      "description": "WARNING: All cores stay unparked on AC power, which can reduce wake-up latency. Costs idle power and heat and can lower single-core boost on thermally limited machines.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "powerSetting",
+          "subgroup": "54533251-82be-4824-96c1-47b60b740d00",
+          "setting": "0cc5b647-c1df-4637-891a-dec35c318583",
+          "acValue": 100
+        }
+      ]
+    },
+    {
+      "id": "danger-usb-selective-suspend-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable USB selective suspend (AC)",
+      "description": "WARNING: USB devices are never selectively suspended on AC power. Can fix mouse/keyboard dropouts but increases power draw and can keep devices awake.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "powerSetting",
+          "subgroup": "2a737441-1930-4402-8d77-b2bebba308a3",
+          "setting": "48e6b7a6-50f5-4782-a5dd-921323c3a57",
+          "acValue": 0
+        }
+      ]
+    },
+    {
+      "id": "danger-pcie-link-state-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable PCIe Link State Power Management (AC)",
+      "description": "WARNING: PCIe links stay at full power on AC, avoiding link-state wake latency for GPUs/NVMe. Increases idle power and heat.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "powerSetting",
+          "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20",
+          "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5",
+          "acValue": 0
+        }
+      ]
+    },
+    {
+      "id": "danger-dynamic-tick-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable dynamic tick (bcdedit)",
+      "description": "WARNING: The kernel timer ticks constantly instead of coalescing. Historically used for latency, but on modern systems it usually just wastes power and can increase DPC latency. Restart required; undo deletes the BCD value.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "bcdedit",
+          "element": "disabledynamictick",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "id": "danger-hpet-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Remove forced platform clock / HPET (bcdedit)",
+      "description": "WARNING: Deletes the useplatformclock BCD value so Windows picks its default timer. If something forced HPET this can help; otherwise it changes nothing or can make timing worse. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "bcdedit",
+          "element": "useplatformclock",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "danger-memory-compression-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable memory compression",
+      "description": "WARNING: Compressed memory pages are disabled, trading more pagefile I/O for less compression CPU. On low-RAM machines this usually makes things slower and can cause out-of-memory errors. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "command",
+          "command": "disableMemoryCompression"
+        }
+      ]
+    },
+    {
+      "id": "danger-prefetch-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Prefetch and Superfetch registry parameters",
+      "description": "WARNING: Application prefetching stops. On SSD systems the difference is small; on HDD systems app launches get noticeably slower. SysMain service state is separate.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+          "name": "EnablePrefetcher",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+          "name": "EnableSuperfetch",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-ntfs-last-access-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable NTFS last-access timestamp updates",
+      "description": "WARNING: Fewer metadata writes on busy volumes. Some backup/audit tools rely on last-access times and will see stale data.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsDisableLastAccessUpdate",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-ntfs-8dot3-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable NTFS 8.3 short filename creation",
+      "description": "WARNING: Slightly faster directory operations on huge folders. Breaks old 16-bit/legacy software that needs short names, and existing short names remain.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsDisable8dot3NameCreation",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-large-system-cache",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Enable LargeSystemCache",
+      "description": "WARNING: Kernel favors file-system cache over application working sets. Intended for file servers; on desktops it can starve apps of RAM and hurt gaming. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "LargeSystemCache",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-paging-executive-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable paging of kernel executive",
+      "description": "WARNING: Kernel drivers stay resident in RAM. Only sensible with lots of RAM; can cause memory pressure and instability on smaller systems. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "DisablePagingExecutive",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-page-combining-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable page combining",
+      "description": "WARNING: Identical memory pages are no longer merged, saving a little CPU at the cost of higher RAM use. Can worsen memory pressure. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "DisablePageCombining",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-windows-update-notify-only",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Windows Update: notify before download (no auto-download)",
+      "description": "WARNING: Updates stop downloading/installing automatically; you are notified instead. Security patches will be delayed until you act, which leaves the machine exposed longer.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "AUOptions",
+          "value": 2,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoUpdate",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-defer-updates",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Defer feature updates 365 days and quality updates 30 days",
+      "description": "WARNING: Feature and quality updates are postponed for stability. You will miss security fixes for up to a month and feature fixes for a year.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferFeatureUpdates",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferFeatureUpdatesPeriodInDays",
+          "value": 365,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferQualityUpdates",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferQualityUpdatesPeriodInDays",
+          "value": 30,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-driver-updates-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Block driver updates via Windows Update",
+      "description": "WARNING: Windows Update no longer installs device drivers, preventing surprise driver swaps. You must maintain GPU/chipset drivers yourself or they go stale and insecure.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "ExcludeWUDriversInQualityUpdate",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DriverSearching",
+          "name": "SearchOrderConfig",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-delivery-optimization-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Delivery Optimization entirely",
+      "description": "WARNING: Update downloads no longer use peer-to-peer or LAN sharing. Downloads may be slower and use more metered bandwidth. Conflicts with the LAN-only tweak; pick one.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-ipv6-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable IPv6 components",
+      "description": "WARNING: IPv6 is disabled on all interfaces. This breaks IPv6-only services, some VPNs, DirectAccess, and can slow or break modern networking. Microsoft does not support fully disabling IPv6. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters",
+          "name": "DisabledComponents",
+          "value": 255,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-tdr-delay",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Increase GPU TDR delay to 10 seconds",
+      "description": "WARNING: Windows waits longer before resetting a hung GPU driver. Helps long compute/render jobs but a truly hung GPU freezes the display longer before recovery. Restart required.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "TdrDelay",
+          "value": 10,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-automatic-maintenance-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable automatic maintenance",
+      "description": "WARNING: Scheduled maintenance (updates, scans, diagnostics) is disabled. The machine may miss security scans and accumulate pending maintenance.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\Maintenance",
+          "name": "MaintenanceDisabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "danger-reserved-storage-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Reserved Storage",
+      "description": "WARNING: Frees the ~7 GB Windows reserves for updates. Future feature updates may fail for lack of space on nearly-full drives.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "command",
+          "command": "disableReservedStorage"
+        }
+      ]
+    },
+    {
+      "id": "danger-defrag-task-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable scheduled defrag / SSD TRIM task",
+      "description": "WARNING: The ScheduledDefrag task also issues SSD TRIM. Disabling it can degrade SSD write performance and lifespan over time. Only if you run TRIM manually.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Defrag\\\\",
+          "taskName": "ScheduledDefrag",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "danger-bits-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Background Intelligent Transfer Service (BITS)",
+      "description": "WARNING: BITS transfers stop, which breaks Windows Update downloads, Store downloads and many installers. Only for fully offline/manual-update machines.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "BITS",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "danger-bluetooth-off",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Disable Bluetooth Support service",
+      "description": "WARNING: Bluetooth radios, headsets, controllers and file transfer stop working until re-enabled.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "bthserv",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "danger-web-experience-remove",
+      "category": "⚠️ Dangerous (Advanced)",
+      "name": "Remove Widgets platform (Windows Web Experience Pack)",
+      "description": "WARNING: Removes the Widgets board platform package. Widgets, news and parts of Search highlights break, and reinstalling requires the Store. Not auto-reversible.",
+      "risk": "High",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "MicrosoftWindows.Client.WebExperience"
         }
       ]
     }

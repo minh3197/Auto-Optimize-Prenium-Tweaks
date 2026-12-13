@@ -99,8 +99,25 @@ Describe 'Tweak catalog (src/tweaks.json)' {
             Should -Be @('Balanced', 'Gaming', 'Lightweight', 'Safe')
     }
 
-    It 'contains at least one tweak' {
-        @($script:Catalog.tweaks).Count | Should -BeGreaterThan 0
+    It 'contains at least 140 tweaks' {
+        @($script:Catalog.tweaks).Count | Should -BeGreaterThan 139
+    }
+
+    It 'keeps High-risk tweaks manual-only in the Dangerous category' {
+        $dangerous = @($script:Catalog.tweaks | Where-Object { $_.risk -eq 'High' })
+        $dangerous.Count | Should -BeGreaterThan 0
+        foreach ($tweak in $dangerous) {
+            $tweak.category | Should -Be '⚠️ Dangerous (Advanced)' -Because (
+                "High-risk tweak '$($tweak.id)' must be in the Dangerous category")
+            @($tweak.profiles).Count | Should -Be 0 -Because (
+                "High-risk tweak '$($tweak.id)' must not belong to any profile")
+            $tweak.description | Should -Match '^WARNING:' -Because (
+                "High-risk tweak '$($tweak.id)' must start with a warning")
+        }
+        $nonHigh = @($script:Catalog.tweaks | Where-Object {
+            $_.category -eq '⚠️ Dangerous (Advanced)' -and $_.risk -ne 'High'
+        })
+        $nonHigh.Count | Should -Be 0
     }
 
     It 'has unique tweak ids' {
