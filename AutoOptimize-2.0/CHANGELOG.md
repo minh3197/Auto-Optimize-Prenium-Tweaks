@@ -1,0 +1,79 @@
+# Changelog
+
+All notable changes to Auto Optimize are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.0.0] - Unreleased
+
+Version 2.0.0 is a clean-room rewrite. It was written from scratch based on
+the publicly described behavior of version 1.0; no original code was copied.
+See [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md) for the full audit of which 1.0
+tweak groups were kept, reworked, or removed, and why.
+
+### Added
+
+- **Graphical interface** (WPF, English) launched by
+  `Launch-Auto-Optimize.bat`, which self-elevates to administrator before
+  starting the GUI.
+- **Declarative tweak catalog** (`src/tweaks.json`) consumed by the engine
+  (`src/AutoOptimize.psm1`); every tweak is data, not hard-coded script
+  logic, so it can be reviewed, searched, and validated statically.
+- **Profiles:** Safe, Balanced, Gaming, and Lightweight, as adjustable
+  starting points rather than all-or-nothing scripts.
+- **Tweak search** in the GUI to find individual tweaks by name or category.
+- **Preview (dry-run) mode** that lists every planned change without
+  modifying the system.
+- **Mandatory System Restore Point** before applying changes; if creation
+  fails, applying is aborted.
+- **Backup manifest** per apply session under
+  `%ProgramData%\AutoOptimize\Backups\<timestamp>\`, recording previous
+  values for rollback.
+- **Rollback** from a chosen backup manifest.
+- **Session logging** of what was previewed, applied, skipped, or failed.
+- **Optional maintenance actions** (SFC / DISM) as separate, explicit
+  operations, never bundled into a profile apply.
+- **Static tests and Windows CI:** catalog validation
+  (`tests/validate_catalog.py`), Pester tests where present, and a GitHub
+  Actions workflow (`.github/workflows/windows-ci.yml`) that parses the
+  PowerShell sources and validates the JSON catalog on Windows. CI never
+  applies tweaks. See [docs/TESTING.md](docs/TESTING.md).
+- **Documentation:** README, this changelog, the 1.0 audit
+  (`docs/AUDIT-1.0.md`), and testing notes (`docs/TESTING.md`).
+
+### Changed
+
+- Safe tweaks carried over in reworked, reversible form: Game Mode,
+  background capture off, power plan selection, optional HAGS, visual
+  effects, advertising / suggestions / basic telemetry toggles, Widgets and
+  Search highlights off, Storage Sense, temporary-file cleanup limited to
+  files older than 7 days, and DNS cache flush.
+- Services are now **individual opt-ins** instead of bulk disabling.
+- Appx debloat is now **per-app selection** instead of bulk removal.
+- Hibernation disable is an explicit opt-in with a warning (it also removes
+  Fast Startup and hibernate), never a default.
+- All claims of quantified performance or FPS improvement were removed;
+  effects are described honestly as machine-dependent.
+
+### Removed
+
+The following categories from 1.0 were deliberately **not** carried over.
+Rationale for each is in [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md).
+
+- Disabling Windows Defender, the Windows Firewall, UAC, or Windows Update.
+- HPET / dynamic-tick (`bcdedit`) timer tweaks and other dangerous BCD
+  changes.
+- Forced MTU values, and bulk disabling of IPv6 or RSS.
+- CPU core unparking.
+- Deleting or disabling the pagefile.
+- Registry cleaners and "RAM booster" / memory-trimming features.
+- Nagle's algorithm and GPU-priority "placebo" registry tweaks.
+- Any hard-coded password or embedded credential (none exists in 2.0.0).
+
+### Security
+
+- No hard-coded passwords or secrets anywhere in the codebase.
+- Applying changes is impossible without a successful System Restore Point
+  and a written backup manifest.
+- Nothing in the tool weakens Windows security features.

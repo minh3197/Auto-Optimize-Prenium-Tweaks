@@ -1,0 +1,645 @@
+<#
+.SYNOPSIS
+    Auto Optimize 2.0.0 engine (clean-room rewrite).
+
+.DESCRIPTION
+    Applies a curated catalog of reversible Windows 10/11 tweaks from
+    tweaks.json. Safety model:
+      * A System Restore point is created and verified before any change.
+        If that fails, applying stops unless the caller explicitly passes
+        -AllowNoRestorePoint (the GUI only does this after an explicit
+        user confirmation checkbox).
+      * The previous value of everything that is about to change is saved
+        to a manifest.json backup, so changes can be undone exactly.
+      * Every tweak is isolated: one failure never aborts the whole run.
+      * -WhatIf (dry run) reports what would change and changes nothing.
+
+    This module never disables Windows Defender, the firewall, UAC or
+    Windows Update, and contains no timer/BCD/network-stack hacks.
+#>
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$script:ModuleRoot   = Split-Path -Parent $MyInvocation.MyCommand.Path
+$script:CatalogPath  = Join-Path $script:ModuleRoot 'tweaks.json'
+$script:BackupRoot   = Join-Path $env:ProgramData 'AutoOptimize\Backups'
+$script:LogFile = $null
+$script:SupportedCommands = @('flushDns', 'cleanTemp', 'disableHibernation')
+$script:PowerSchemes = @{
+    HighPerformance     = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+    UltimatePerformance = 'e9a42b02-d5df-448d-aa00-03f14749eb61'
+}
+
+# ---------------------------------------------------------------- helpers
+
+function Write-AOLog {
+    param(
+        [Parameter(Mandatory)][string]$Message,
+        [ValidateSet('Info','Success','Warning','Error')][string]$Level = 'Info',
+        [scriptblock]$OnLog
+    )
+    $line = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $Message
+    if ($OnLog) { & $OnLog $line $Level }
+    else { Write-Host $line }
+    if ($script:LogFile) {
+        try { Add-Content -LiteralPath $script:LogFile -Value $line -Encoding UTF8 } catch { }
+    }
+}
+
+function Test-AOAdmin {
+    $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Get-AOSystemInfo {
+    $os   = Get-CimInstance Win32_OperatingSystem
+    $cs   = Get-CimInstance Win32_ComputerSystem
+    $cpu  = Get-CimInstance Win32_Processor | Select-Object -First 1
+    $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
+    $build = [int]$os.BuildNumber
+    [pscustomobject]@{
+        OSName        = $os.Caption
+        OSVersion     = $os.Version
+        Build         = $build
+        IsWindows11   = ($build -ge 22000)
+        IsSupported   = ($build -ge 10240)   # Windows 10 1507 and newer; 11 included
+        ComputerName  = $env:COMPUTERNAME
+        Manufacturer  = $cs.Manufacturer
+        Model         = $cs.Model
+        CPU           = $cpu.Name.Trim()
+        Cores         = $cpu.NumberOfCores
+        LogicalCores  = $cpu.NumberOfLogicalProcessors
+        RAMTotalGB    = [math]::Round($cs.TotalPhysicalMemory / 1GB, 1)
+        RAMFreeGB     = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
+        SystemDrive   = $env:SystemDrive
+        DiskFreeGB    = [math]::Round($disk.FreeSpace / 1GB, 1)
+        DiskTotalGB   = [math]::Round($disk.Size / 1GB, 1)
+        IsAdmin       = Test-AOAdmin
+        PowerPlan     = Get-AOActivePowerPlan
+    }
+}
+
+function Get-AOCatalog {
+    param([string]$Path = $script:CatalogPath)
+    if (-not (Test-Path -LiteralPath $Path)) { throw "Tweak catalog not found: $Path" }
+    $catalog = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (-not $catalog.tweaks) { throw "Tweak catalog is empty or invalid: $Path" }
+    return $catalog
+}
+
+function Get-AOTweaksForProfile {
+    param(
+        [Parameter(Mandatory)][ValidateSet('Safe','Balanced','Gaming','Lightweight')][string]$Profile,
+        $Catalog = (Get-AOCatalog)
+    )
+    @($Catalog.tweaks | Where-Object { $_.profiles -contains $Profile })
+}
+
+# ------------------------------------------------------- current-state reads
+
+function Get-AORegistryState {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Name)
+    # Returns @{ Exists; Value; ValueType } ; "(Default)" means the key's default value.
+    $state = [ordered]@{ exists = $false; value = $null; valueType = $null }
+    if (-not (Test-Path -LiteralPath $Path)) { return $state }
+    $key = Get-Item -LiteralPath $Path
+    $valueName = if ($Name -eq '(Default)') { '' } else { $Name }
+    if ($key.GetValueNames() -contains $valueName) {
+        $state.exists    = $true
+        $state.value     = $key.GetValue($valueName, $null, 'DoNotExpandEnvironmentNames')
+        $state.valueType = $key.GetValueKind($valueName).ToString()
+    }
+    return $state
+}
+
+function Get-AOServiceState {
+    param([Parameter(Mandatory)][string]$Name)
+    $svc = Get-Service -Name $Name -ErrorAction SilentlyContinue
+    if (-not $svc) { return [ordered]@{ exists = $false; status = $null; startType = $null } }
+    $cim = Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction SilentlyContinue
+    [ordered]@{
+        exists    = $true
+        status    = $svc.Status.ToString()
+        startType = if ($cim) { $cim.StartMode } else { $svc.StartType.ToString() }
+    }
+}
+
+function Get-AOActivePowerPlan {
+    try {
+        $out = & powercfg /getactivescheme 2>$null
+        if ($out -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') {
+            return $Matches[1].ToLowerInvariant()
+        }
+    } catch { }
+    return $null
+}
+
+function Get-AOTaskState {
+    param([Parameter(Mandatory)][string]$TaskPath, [Parameter(Mandatory)][string]$TaskName)
+    $task = Get-ScheduledTask -TaskPath $TaskPath -TaskName $TaskName -ErrorAction SilentlyContinue
+    if (-not $task) { return [ordered]@{ exists = $false; state = $null } }
+    [ordered]@{ exists = $true; state = $task.State.ToString() }
+}
+
+function Get-AOAppxState {
+    param([Parameter(Mandatory)][string]$PackageName)
+    $pkg = Get-AppxPackage -Name $PackageName -ErrorAction SilentlyContinue | Select-Object -First 1
+    [ordered]@{ exists = [bool]$pkg; fullName = if ($pkg) { $pkg.PackageFullName } else { $null } }
+}
+
+function Get-AOHibernationState {
+    # True if hibernation is currently available/enabled.
+    try {
+        $out = (& powercfg /a 2>$null) -join "`n"
+        return [ordered]@{ exists = $true; enabled = ($out -match '(?im)^\s*Hibernate\s*$') }
+    } catch { return [ordered]@{ exists = $false; enabled = $null } }
+}
+
+function Get-AOActionBeforeState {
+    param([Parameter(Mandatory)]$Action)
+    switch ($Action.type) {
+        'registry'      { Get-AORegistryState -Path $Action.path -Name $Action.name }
+        'service'       { Get-AOServiceState -Name $Action.name }
+        'scheduledTask' { Get-AOTaskState -TaskPath $Action.taskPath -TaskName $Action.taskName }
+        'powerPlan'     { [ordered]@{ exists = $true; activeGuid = Get-AOActivePowerPlan } }
+        'appx'          { Get-AOAppxState -PackageName $Action.packageName }
+        'command' {
+            if ($Action.command -eq 'disableHibernation') { Get-AOHibernationState }
+            else { [ordered]@{ exists = $true; note = 'One-time action; nothing to restore.' } }
+        }
+        default { throw "Unsupported action type: $($Action.type)" }
+    }
+}
+
+function Format-AOAction {
+    param([Parameter(Mandatory)]$Action)
+    switch ($Action.type) {
+        'registry'      { "Set $($Action.path) [$($Action.name)] = $($Action.value) ($($Action.valueType))" }
+        'service'       { "Set service '$($Action.name)' startup type to $($Action.startupType)" }
+        'scheduledTask' { "Disable scheduled task $($Action.taskPath)$($Action.taskName)" }
+        'powerPlan'     { "Activate $($Action.scheme) power plan" }
+        'appx'          { "Uninstall app package $($Action.packageName) (current user)" }
+        'command' {
+            switch ($Action.command) {
+                'flushDns'           { 'Flush the DNS resolver cache' }
+                'cleanTemp'          { 'Delete temporary files older than 7 days' }
+                'disableHibernation' { 'Disable hibernation (also disables Fast Startup)' }
+                default              { "Run command $($Action.command)" }
+            }
+        }
+        default { "Unknown action $($Action.type)" }
+    }
+}
+
+function Get-AOTweakPreview {
+    <# Returns one object per selected tweak describing planned actions and current values. #>
+    param(
+        [Parameter(Mandatory)][string[]]$TweakIds,
+        $Catalog = (Get-AOCatalog)
+    )
+    foreach ($id in $TweakIds) {
+        $tweak = $Catalog.tweaks | Where-Object id -eq $id | Select-Object -First 1
+        if (-not $tweak) { throw "Unknown tweak id: $id" }
+        $lines = foreach ($action in $tweak.actions) {
+            $before = Get-AOActionBeforeState -Action $action
+            $beforeText = switch ($action.type) {
+                'registry' { if ($before.exists) { "current: $($before.value)" } else { 'current: (not set)' } }
+                'service'  { if ($before.exists) { "current: $($before.startType)/$($before.status)" } else { 'current: (service not found)' } }
+                'appx'     { if ($before.exists) { 'current: installed' } else { 'current: not installed' } }
+                default    { '' }
+            }
+            if ($beforeText) { "$(Format-AOAction $action)  [$beforeText]" } else { Format-AOAction $action }
+        }
+        [pscustomobject]@{
+            Id = $tweak.id; Name = $tweak.name; Category = $tweak.category
+            Risk = $tweak.risk; RequiresReboot = [bool]$tweak.requiresReboot
+            Reversible = [bool]$tweak.reversible; Actions = @($lines)
+        }
+    }
+}
+
+# ------------------------------------------------------------ restore point
+
+function Get-AOLatestRestorePoint {
+    try {
+        Get-ComputerRestorePoint -ErrorAction Stop |
+            Sort-Object SequenceNumber -Descending | Select-Object -First 1
+    } catch { $null }
+}
+
+function New-AORestorePoint {
+    <#
+    .SYNOPSIS
+        Enables System Restore on the system drive (if needed), creates a
+        restore point and verifies that it exists afterwards.
+    .OUTPUTS
+        Hashtable: @{ Success; Description; SequenceNumber; Message; LatestExisting }
+    #>
+    param(
+        [string]$Description = ("Auto Optimize 2.0.0 - before tweaks - {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
+        [scriptblock]$OnLog
+    )
+    $result = @{ Success = $false; Description = $Description; SequenceNumber = $null; Message = ''; LatestExisting = $null }
+
+    if (-not (Test-AOAdmin)) {
+        $result.Message = 'Administrator rights are required to create a restore point.'
+        return $result
+    }
+
+    $latestBefore = Get-AOLatestRestorePoint
+    if ($latestBefore) {
+        $result.LatestExisting = $latestBefore
+        Write-AOLog "Latest existing restore point: #$($latestBefore.SequenceNumber) '$($latestBefore.Description)'." -OnLog $OnLog
+    }
+
+    try {
+        Write-AOLog "Enabling System Restore on $env:SystemDrive (if not already enabled)..." -OnLog $OnLog
+        Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction Stop
+    } catch {
+        Write-AOLog "Enable-ComputerRestore reported: $($_.Exception.Message)" -Level Warning -OnLog $OnLog
+        # Continue: protection may already be on, or policy may manage it.
+    }
+
+    try {
+        Write-AOLog "Creating restore point '$Description'..." -OnLog $OnLog
+        Checkpoint-Computer -Description $Description -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
+    } catch {
+        # Windows normally refuses a second restore point within 24 hours
+        # (SystemRestorePointCreationFrequency). We do NOT change that
+        # setting; we report it honestly and let the caller decide.
+        $result.Message = "Checkpoint-Computer failed: $($_.Exception.Message) " +
+            'A common cause is the Windows limit of one restore point per 24 hours.'
+        Write-AOLog $result.Message -Level Error -OnLog $OnLog
+        return $result
+    }
+
+    # Verify: a point with our description (or a newer sequence) must exist.
+    $latestAfter = Get-AOLatestRestorePoint
+    if ($latestAfter -and ($latestAfter.Description -eq $Description -or
+        (-not $latestBefore) -or ($latestAfter.SequenceNumber -gt $latestBefore.SequenceNumber))) {
+        $result.Success = $true
+        $result.SequenceNumber = $latestAfter.SequenceNumber
+        $result.Message = "Restore point #$($latestAfter.SequenceNumber) created and verified."
+        Write-AOLog $result.Message -Level Success -OnLog $OnLog
+    } else {
+        $result.Message = 'Restore point creation could not be verified. ' +
+            'Windows may have skipped it because another restore point was created within the last 24 hours.'
+        Write-AOLog $result.Message -Level Error -OnLog $OnLog
+    }
+    return $result
+}
+
+# ------------------------------------------------------------------ actions
+
+function Invoke-AORegistryAction {
+    param([Parameter(Mandatory)]$Action)
+    if (-not (Test-Path -LiteralPath $Action.path)) {
+        New-Item -Path $Action.path -Force | Out-Null
+    }
+    $name = if ($Action.name -eq '(Default)') { '(Default)' } else { $Action.name }
+    New-ItemProperty -LiteralPath $Action.path -Name $name -Value $Action.value `
+        -PropertyType $Action.valueType -Force | Out-Null
+}
+
+function Invoke-AOServiceAction {
+    param([Parameter(Mandatory)]$Action)
+    $svc = Get-Service -Name $Action.name -ErrorAction SilentlyContinue
+    if (-not $svc) { throw "Service '$($Action.name)' not found on this system." }
+    Set-Service -Name $Action.name -StartupType $Action.startupType
+    if ($Action.startupType -eq 'Disabled' -and $svc.Status -eq 'Running') {
+        Stop-Service -Name $Action.name -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Invoke-AOTaskAction {
+    param([Parameter(Mandatory)]$Action)
+    $task = Get-ScheduledTask -TaskPath $Action.taskPath -TaskName $Action.taskName -ErrorAction SilentlyContinue
+    if (-not $task) { throw "Scheduled task '$($Action.taskPath)$($Action.taskName)' not found." }
+    Disable-ScheduledTask -TaskPath $Action.taskPath -TaskName $Action.taskName | Out-Null
+}
+
+function Invoke-AOPowerPlanAction {
+    param([Parameter(Mandatory)]$Action, [scriptblock]$OnLog)
+    $guid = $script:PowerSchemes[$Action.scheme]
+    if (-not $guid) { throw "Unknown power scheme: $($Action.scheme)" }
+    # Ultimate Performance is hidden on many systems until duplicated.
+    $listed = (& powercfg /list 2>$null) -join "`n"
+    if ($listed -notmatch [regex]::Escape($guid)) {
+        Write-AOLog "Power scheme $($Action.scheme) not present yet; duplicating it..." -OnLog $OnLog
+        & powercfg /duplicatescheme $guid | Out-Null
+    }
+    & powercfg /setactive $guid
+    if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive failed with exit code $LASTEXITCODE." }
+}
+
+function Invoke-AOCommandAction {
+    param([Parameter(Mandatory)]$Action, [scriptblock]$OnLog)
+    if ($script:SupportedCommands -notcontains $Action.command) {
+        throw "Command '$($Action.command)' is not in the allowlist."
+    }
+    switch ($Action.command) {
+        'flushDns' {
+            Clear-DnsClientCache
+            Write-AOLog 'DNS resolver cache flushed.' -Level Success -OnLog $OnLog
+        }
+        'cleanTemp' {
+            $cutoff = (Get-Date).AddDays(-7)
+            $folders = @($env:TEMP, (Join-Path $env:SystemRoot 'Temp')) | Select-Object -Unique
+            $removed = 0; $bytes = 0
+            foreach ($folder in $folders) {
+                if (-not (Test-Path -LiteralPath $folder)) { continue }
+                Get-ChildItem -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue |
+                    Where-Object { -not $_.PSIsContainer -and $_.LastWriteTime -lt $cutoff } |
+                    ForEach-Object {
+                        try {
+                            $bytes += $_.Length
+                            Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
+                            $removed++
+                        } catch { }  # in use / no permission: skip silently
+                    }
+            }
+            Write-AOLog ("Removed {0} old temp file(s), about {1} MB." -f $removed, [math]::Round($bytes / 1MB, 1)) -Level Success -OnLog $OnLog
+        }
+        'disableHibernation' {
+            & powercfg /hibernate off
+            if ($LASTEXITCODE -ne 0) { throw "powercfg /hibernate off failed with exit code $LASTEXITCODE." }
+        }
+    }
+}
+
+function Invoke-AOAppxAction {
+    param([Parameter(Mandatory)]$Action, [scriptblock]$OnLog)
+    $pkg = Get-AppxPackage -Name $Action.packageName -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $pkg) {
+        Write-AOLog "App $($Action.packageName) is not installed; nothing to do." -OnLog $OnLog
+        return
+    }
+    Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop
+}
+
+function Invoke-AOAction {
+    param([Parameter(Mandatory)]$Action, [scriptblock]$OnLog)
+    switch ($Action.type) {
+        'registry'      { Invoke-AORegistryAction -Action $Action }
+        'service'       { Invoke-AOServiceAction -Action $Action }
+        'scheduledTask' { Invoke-AOTaskAction -Action $Action }
+        'powerPlan'     { Invoke-AOPowerPlanAction -Action $Action -OnLog $OnLog }
+        'command'       { Invoke-AOCommandAction -Action $Action -OnLog $OnLog }
+        'appx'          { Invoke-AOAppxAction -Action $Action -OnLog $OnLog }
+        default         { throw "Unsupported action type: $($Action.type)" }
+    }
+}
+
+# ------------------------------------------------------------ apply / undo
+
+function Invoke-AOTweaks {
+    <#
+    .SYNOPSIS
+        Applies the selected tweaks with restore point + backup safety.
+    .PARAMETER WhatIf
+        Dry run: log the plan, change nothing, create no restore point.
+    .PARAMETER AllowNoRestorePoint
+        Continue even if the restore point could not be created/verified.
+        The GUI sets this only after an explicit user confirmation.
+    .OUTPUTS
+        Summary object: Succeeded, Failed, Skipped, NeedsReboot, BackupDir, RestorePoint
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)][string[]]$TweakIds,
+        [switch]$AllowNoRestorePoint,
+        [scriptblock]$OnLog,
+        [scriptblock]$OnProgress,   # called with (current, total, tweakName)
+        $Catalog = (Get-AOCatalog)
+    )
+
+    $info = Get-AOSystemInfo
+    if (-not $info.IsSupported) {
+        throw "Unsupported Windows build $($info.Build). Auto Optimize 2.0.0 supports Windows 10 and 11."
+    }
+    $dryRun = [bool]$WhatIfPreference
+    if (-not $dryRun -and -not $info.IsAdmin) {
+        throw 'Administrator rights are required to apply tweaks. Run Launch-Auto-Optimize.bat, or use Preview (dry run).'
+    }
+
+    $selected = foreach ($id in $TweakIds) {
+        $t = $Catalog.tweaks | Where-Object id -eq $id | Select-Object -First 1
+        if (-not $t) { throw "Unknown tweak id: $id" }
+        $t
+    }
+
+    $summary = [pscustomobject]@{
+        DryRun = $dryRun; Succeeded = @(); Failed = @(); NeedsReboot = $false
+        BackupDir = $null; RestorePoint = $null
+    }
+
+    if ($dryRun) {
+        Write-AOLog '--- DRY RUN: no changes will be made ---' -Level Warning -OnLog $OnLog
+        foreach ($t in $selected) {
+            Write-AOLog "Would apply: $($t.name) [$($t.category), risk $($t.risk)]" -OnLog $OnLog
+            foreach ($a in $t.actions) { Write-AOLog "    $(Format-AOAction $a)" -OnLog $OnLog }
+        }
+        $summary.Succeeded = @($selected | ForEach-Object id)
+        return $summary
+    }
+
+    # 1) Restore point first. Stop if it cannot be verified.
+    $rp = New-AORestorePoint -OnLog $OnLog
+    $summary.RestorePoint = $rp
+    if (-not $rp.Success) {
+        if (-not $AllowNoRestorePoint) {
+            throw "Stopped before making any change: $($rp.Message) " +
+                  'Tick the explicit override in the GUI only if you accept applying without a fresh restore point.'
+        }
+        Write-AOLog 'WARNING: continuing WITHOUT a verified fresh restore point (explicit user override).' -Level Warning -OnLog $OnLog
+    }
+
+    # 2) Backup directory + manifest of previous values.
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $backupDir = Join-Path $script:BackupRoot $stamp
+    New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+    $summary.BackupDir = $backupDir
+    $script:LogFile = Join-Path $backupDir 'apply.log'
+
+    $manifest = [ordered]@{
+        app = 'Auto Optimize'; version = '2.0.0'; created = (Get-Date).ToString('o')
+        computer = $env:COMPUTERNAME; osBuild = $info.Build
+        restorePoint = @{ description = $rp.Description; sequenceNumber = $rp.SequenceNumber; verified = [bool]$rp.Success }
+        entries = @()
+    }
+    foreach ($t in $selected) {
+        foreach ($a in $t.actions) {
+            $manifest.entries += [ordered]@{
+                tweakId = $t.id; tweakName = $t.name; reversible = [bool]$t.reversible
+                action = $a; before = (Get-AOActionBeforeState -Action $a)
+            }
+        }
+    }
+    $manifestPath = Join-Path $backupDir 'manifest.json'
+    $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    Write-AOLog "Backup manifest saved: $manifestPath" -Level Success -OnLog $OnLog
+
+    # 3) Apply, isolating failures per tweak.
+    $i = 0
+    foreach ($t in $selected) {
+        $i++
+        if ($OnProgress) { & $OnProgress $i $selected.Count $t.name }
+        try {
+            foreach ($a in $t.actions) { Invoke-AOAction -Action $a -OnLog $OnLog }
+            $summary.Succeeded += $t.id
+            if ($t.requiresReboot) { $summary.NeedsReboot = $true }
+            Write-AOLog "Applied: $($t.name)" -Level Success -OnLog $OnLog
+        } catch {
+            $summary.Failed += [pscustomobject]@{ Id = $t.id; Name = $t.name; Error = $_.Exception.Message }
+            Write-AOLog "FAILED: $($t.name) - $($_.Exception.Message)" -Level Error -OnLog $OnLog
+        }
+    }
+
+    Write-AOLog ("Done. Succeeded: {0}, failed: {1}.{2}" -f $summary.Succeeded.Count, $summary.Failed.Count,
+        $(if ($summary.NeedsReboot) { ' A restart is recommended.' } else { '' })) -OnLog $OnLog
+    $script:LogFile = $null
+    return $summary
+}
+
+function Get-AOBackups {
+    if (-not (Test-Path -LiteralPath $script:BackupRoot)) { return @() }
+    Get-ChildItem -LiteralPath $script:BackupRoot -Directory |
+        Where-Object { Test-Path (Join-Path $_.FullName 'manifest.json') } |
+        Sort-Object Name -Descending |
+        ForEach-Object {
+            [pscustomobject]@{
+                Name = $_.Name; Path = $_.FullName
+                ManifestPath = Join-Path $_.FullName 'manifest.json'
+                Created = $_.CreationTime
+            }
+        }
+}
+
+function Restore-AOBackup {
+    <#
+    .SYNOPSIS
+        Undoes a previous apply run from its manifest.json, in reverse order.
+        Registry values that did not exist before are removed again; services,
+        tasks, power plan and hibernation return to their previous state.
+        Removed apps and deleted temp files cannot be restored automatically
+        and are reported as manual steps.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$ManifestPath,
+        [scriptblock]$OnLog,
+        [scriptblock]$OnProgress
+    )
+    if (-not (Test-AOAdmin)) { throw 'Administrator rights are required to undo changes.' }
+    if (-not (Test-Path -LiteralPath $ManifestPath)) { throw "Manifest not found: $ManifestPath" }
+    $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+
+    $backupDir = Split-Path -Parent $ManifestPath
+    $script:LogFile = Join-Path $backupDir 'undo.log'
+    Write-AOLog "Undoing changes from $($manifest.created) on $($manifest.computer)..." -OnLog $OnLog
+
+    $entries = @($manifest.entries)
+    [array]::Reverse($entries)
+    $restored = 0; $failed = @(); $manual = @(); $i = 0
+
+    foreach ($entry in $entries) {
+        $i++
+        if ($OnProgress) { & $OnProgress $i $entries.Count $entry.tweakName }
+        $a = $entry.action; $before = $entry.before
+        try {
+            switch ($a.type) {
+                'registry' {
+                    $name = if ($a.name -eq '(Default)') { '(Default)' } else { $a.name }
+                    if ($before.exists) {
+                        if (-not (Test-Path -LiteralPath $a.path)) { New-Item -Path $a.path -Force | Out-Null }
+                        New-ItemProperty -LiteralPath $a.path -Name $name -Value $before.value `
+                            -PropertyType $before.valueType -Force | Out-Null
+                    } elseif (Test-Path -LiteralPath $a.path) {
+                        Remove-ItemProperty -LiteralPath $a.path -Name $name -ErrorAction SilentlyContinue
+                    }
+                    $restored++
+                }
+                'service' {
+                    if ($before.exists) {
+                        $startType = switch ($before.startType) {
+                            'Auto' { 'Automatic' } 'Automatic' { 'Automatic' }
+                            'Manual' { 'Manual' } 'Disabled' { 'Disabled' }
+                            default { 'Manual' }
+                        }
+                        Set-Service -Name $a.name -StartupType $startType
+                        if ($before.status -eq 'Running') {
+                            Start-Service -Name $a.name -ErrorAction SilentlyContinue
+                        }
+                        $restored++
+                    } else { $manual += "Service $($a.name) did not exist before; nothing restored." }
+                }
+                'scheduledTask' {
+                    if ($before.exists -and $before.state -ne 'Disabled') {
+                        Enable-ScheduledTask -TaskPath $a.taskPath -TaskName $a.taskName | Out-Null
+                    }
+                    $restored++
+                }
+                'powerPlan' {
+                    if ($before.activeGuid) {
+                        & powercfg /setactive $before.activeGuid
+                        if ($LASTEXITCODE -ne 0) { throw "powercfg /setactive $($before.activeGuid) failed." }
+                    }
+                    $restored++
+                }
+                'appx' {
+                    if ($before.exists) {
+                        $manual += "App $($a.packageName) was removed; reinstall it from the Microsoft Store if needed."
+                    }
+                }
+                'command' {
+                    if ($a.command -eq 'disableHibernation' -and $before.enabled) {
+                        & powercfg /hibernate on
+                        if ($LASTEXITCODE -ne 0) { throw 'powercfg /hibernate on failed.' }
+                        $restored++
+                    } elseif ($a.command -eq 'cleanTemp') {
+                        $manual += 'Deleted temporary files cannot be restored (they were older than 7 days).'
+                    }
+                    # flushDns: nothing to undo.
+                }
+                default { $manual += "Unknown action type $($a.type) for $($entry.tweakName); skipped." }
+            }
+        } catch {
+            $failed += [pscustomobject]@{ Tweak = $entry.tweakName; Error = $_.Exception.Message }
+            Write-AOLog "Undo FAILED for $($entry.tweakName): $($_.Exception.Message)" -Level Error -OnLog $OnLog
+        }
+    }
+
+    foreach ($m in $manual) { Write-AOLog "Manual step: $m" -Level Warning -OnLog $OnLog }
+    Write-AOLog "Undo finished. Restored entries: $restored, failed: $($failed.Count), manual notes: $($manual.Count)." -OnLog $OnLog
+    $script:LogFile = $null
+    [pscustomobject]@{ Restored = $restored; Failed = $failed; Manual = $manual }
+}
+
+# --------------------------------------------------------------- maintenance
+
+function Invoke-AOMaintenance {
+    <# Optional, separate from tweaks: DISM RestoreHealth and/or SFC scan.
+       Runs in the current console so progress is visible; can take a while. #>
+    param(
+        [ValidateSet('SFC','DISM','Both')][string]$Tool = 'Both',
+        [scriptblock]$OnLog
+    )
+    if (-not (Test-AOAdmin)) { throw 'Administrator rights are required for SFC/DISM.' }
+    if ($Tool -in 'DISM','Both') {
+        Write-AOLog 'Running DISM /Online /Cleanup-Image /RestoreHealth ...' -OnLog $OnLog
+        & "$env:SystemRoot\System32\Dism.exe" /Online /Cleanup-Image /RestoreHealth
+        Write-AOLog "DISM finished with exit code $LASTEXITCODE." -OnLog $OnLog
+    }
+    if ($Tool -in 'SFC','Both') {
+        Write-AOLog 'Running sfc /scannow ...' -OnLog $OnLog
+        & "$env:SystemRoot\System32\sfc.exe" /scannow
+        Write-AOLog "SFC finished with exit code $LASTEXITCODE." -OnLog $OnLog
+    }
+}
+
+Export-ModuleMember -Function @(
+    'Test-AOAdmin','Get-AOSystemInfo','Get-AOCatalog','Get-AOTweaksForProfile',
+    'Get-AOTweakPreview','New-AORestorePoint','Get-AOLatestRestorePoint',
+    'Invoke-AOTweaks','Get-AOBackups','Restore-AOBackup','Invoke-AOMaintenance',
+    'Format-AOAction'
+)

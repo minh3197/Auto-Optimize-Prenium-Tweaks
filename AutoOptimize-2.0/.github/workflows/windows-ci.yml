@@ -1,0 +1,96 @@
+# Windows CI for Auto Optimize 2.0.0 -- static checks only.
+# Nothing here applies a tweak, starts the GUI, or needs administrator
+# rights: it validates the catalog, parses the PowerShell sources with
+# the AST parser, and runs the Pester tests (which are also static).
+#
+# Placement note:
+#   This workflow assumes it lives at the root of the product folder
+#   (AutoOptimize-2.0/.github/workflows/windows-ci.yml) and that the
+#   product folder is the working directory, so all paths below are
+#   relative to it (tests/..., src/...).
+#   GitHub only discovers workflows in the repository-root
+#   .github/workflows/ directory. If this file is copied there and the
+#   product lives in a subfolder (e.g. AutoOptimize-2.0/), adjust:
+#     * paths:            '**'  ->  'AutoOptimize-2.0/**'
+#     * working-directory: add `defaults.run.working-directory:
+#       AutoOptimize-2.0` (or set working-directory on each run step),
+#       so the relative tests/... paths keep resolving correctly.
+
+name: Windows CI
+
+on:
+  push:
+    paths:
+      - '**'
+  pull_request:
+    paths:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Catalog + PowerShell static checks
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate tweak catalog and scan for forbidden strings
+        run: python tests/validate_catalog.py
+
+      - name: Parse all PowerShell files (AST only, nothing is executed)
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Recurse -File -Include *.ps1, *.psm1 |
+              Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }
+          if (-not $files) {
+              Write-Error 'No .ps1/.psm1 files found to parse.'
+              exit 1
+          }
+          $failed = $false
+          foreach ($file in $files) {
+              $tokens = $null
+              $parseErrors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile(
+                  $file.FullName, [ref]$tokens, [ref]$parseErrors)
+              if ($parseErrors -and $parseErrors.Count -gt 0) {
+                  $failed = $true
+                  foreach ($parseError in $parseErrors) {
+                      Write-Host ("::error file={0},line={1}::{2}" -f `
+                          $file.FullName, `
+                          $parseError.Extent.StartLineNumber, `
+                          $parseError.Message)
+                  }
+              }
+              else {
+                  Write-Host "OK: $($file.FullName)"
+              }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Install Pester 5
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.0.0 -Force `
+              -Scope CurrentUser -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.0.0 -Force
+          Get-Module Pester | Select-Object Name, Version
+
+      - name: Run Pester tests (static only, no tweak is applied)
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0 -Force
+          $config = New-PesterConfiguration
+          $config.Run.Path = './tests/AutoOptimize.Tests.ps1'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config

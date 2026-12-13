@@ -1,0 +1,1512 @@
+{
+  "version": "2.0.0",
+  "profiles": [
+    "Safe",
+    "Balanced",
+    "Gaming",
+    "Lightweight"
+  ],
+  "tweaks": [
+    {
+      "id": "game-mode",
+      "category": "Gaming",
+      "name": "Enable Game Mode",
+      "description": "Lets Windows prioritize the foreground game and reduce background interruptions.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "AllowAutoGameMode",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "AutoGameModeEnabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "game-bar-capture-off",
+      "category": "Gaming",
+      "name": "Disable background Game Bar capture",
+      "description": "Stops Game DVR background recording, which can cost CPU/GPU time. Manual screenshots still work.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AppCaptureEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "hags-on",
+      "category": "Gaming",
+      "name": "Enable hardware-accelerated GPU scheduling",
+      "description": "Can reduce GPU scheduling latency on supported GPUs and drivers. Only enable if your driver supports it; restart required.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming"
+      ],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "HwSchMode",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "mouse-acceleration-off",
+      "category": "Gaming",
+      "name": "Disable mouse acceleration (Enhance pointer precision)",
+      "description": "Gives raw, consistent pointer movement preferred for aiming.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "value": "0",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "value": "0",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "value": "0",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "sticky-filter-keys-off",
+      "category": "Gaming",
+      "name": "Disable Sticky/Filter/Toggle Keys prompts",
+      "description": "Prevents accessibility key prompts from interrupting games when Shift is pressed repeatedly.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "value": "506",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "value": "122",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "value": "58",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "power-high-performance",
+      "category": "Power",
+      "name": "High Performance power plan",
+      "description": "Keeps CPU clocks more responsive on AC power. Uses more energy; not recommended on battery.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "powerPlan",
+          "scheme": "HighPerformance"
+        }
+      ]
+    },
+    {
+      "id": "power-ultimate-performance",
+      "category": "Power",
+      "name": "Ultimate Performance power plan",
+      "description": "Microsoft's workstation power scheme with the least power-saving latency. Desktop/AC use only; higher power draw and heat.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "powerPlan",
+          "scheme": "UltimatePerformance"
+        }
+      ]
+    },
+    {
+      "id": "hibernation-off",
+      "category": "Power",
+      "name": "Disable hibernation",
+      "description": "Frees disk space used by hiberfil.sys but also disables Fast Startup and hibernate. Undo re-enables it.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "command",
+          "command": "disableHibernation"
+        }
+      ]
+    },
+    {
+      "id": "transparency-off",
+      "category": "Visual",
+      "name": "Disable transparency effects",
+      "description": "Reduces DWM compositing work on taskbar, Start and window surfaces.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "animations-reduce",
+      "category": "Visual",
+      "name": "Reduce window and taskbar animations",
+      "description": "Turns off minimize/maximize and taskbar animations for a snappier feel.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "value": "0",
+          "valueType": "String"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "menu-delay",
+      "category": "Visual",
+      "name": "Faster menu display (100 ms)",
+      "description": "Reduces the menu hover delay from the 400 ms default.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "value": "100",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "visual-effects-performance",
+      "category": "Visual",
+      "name": "Visual effects: adjust for best performance",
+      "description": "Switches visual effects preset to performance. Some effects (thumbnails, font smoothing choices) may change appearance.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects",
+          "name": "VisualFXSetting",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "classic-context-menu",
+      "category": "Visual",
+      "name": "Classic right-click menu (Windows 11)",
+      "description": "Restores the full Windows 10 style context menu on Windows 11. Takes effect after Explorer restarts or sign-in.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+          "name": "(Default)",
+          "value": "",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "show-file-extensions",
+      "category": "Explorer",
+      "name": "Show file name extensions",
+      "description": "Shows extensions for known file types; safer and clearer file management.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "explorer-open-this-pc",
+      "category": "Explorer",
+      "name": "Open File Explorer to This PC",
+      "description": "Explorer opens This PC instead of Home/Quick Access.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "long-paths",
+      "category": "Explorer",
+      "name": "Enable long paths (>260 characters)",
+      "description": "Allows apps that opt in to use paths longer than MAX_PATH.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "numlock-on",
+      "category": "Input",
+      "name": "Num Lock on at sign-in",
+      "description": "Enables Num Lock for the sign-in screen and session.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "InitialKeyboardIndicators",
+          "value": "2",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "verbose-logon",
+      "category": "System",
+      "name": "Verbose sign-in status messages",
+      "description": "Shows detailed status during sign-in/sign-out, helpful for diagnosing slow logons.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "VerboseStatus",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "advertising-id-off",
+      "category": "Privacy",
+      "name": "Disable advertising ID",
+      "description": "Stops apps using your advertising ID for personalized ads.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "activity-history-off",
+      "category": "Privacy",
+      "name": "Disable activity history publishing",
+      "description": "Stops Windows storing/publishing your activity timeline.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "tailored-experiences-off",
+      "category": "Privacy",
+      "name": "Disable tailored experiences",
+      "description": "Stops tips and recommendations based on diagnostic data.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "suggestions-ads-off",
+      "category": "Privacy",
+      "name": "Disable Start/Settings suggestions and ads",
+      "description": "Turns off suggested content, app suggestions and tips in Start, Settings and Explorer.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "ContentDeliveryAllowed",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "OemPreInstalledAppsEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "PreInstalledAppsEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContentEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338393Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "lock-screen-ads-off",
+      "category": "Privacy",
+      "name": "Disable lock screen tips and ads",
+      "description": "Removes Windows Spotlight tips/fun facts from the lock screen.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "notifications-tips-off",
+      "category": "Privacy",
+      "name": "Disable Windows tips notifications",
+      "description": "Stops 'get the most out of Windows' suggestion notifications.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings",
+          "name": "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "telemetry-basic",
+      "category": "Privacy",
+      "name": "Diagnostic data to minimum (Basic)",
+      "description": "Sets diagnostic data to the minimum level Windows allows for your edition. Does not touch Windows Update or security reporting required by the OS.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+          "name": "AllowTelemetry",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "copilot-off",
+      "category": "Privacy",
+      "name": "Disable Windows Copilot button and Copilot",
+      "description": "Hides the taskbar Copilot button and disables Copilot for the current user (Windows 11).",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCopilotButton",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "recall-off",
+      "category": "Privacy",
+      "name": "Disable Recall snapshots",
+      "description": "Disables AI data analysis/Recall snapshot saving for the current user on supported Windows 11 builds.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "search-highlights-off",
+      "category": "Shell",
+      "name": "Disable Search highlights",
+      "description": "Removes the rotating highlight content from the taskbar search box.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "bing-search-off",
+      "category": "Shell",
+      "name": "Disable Bing web results in Search",
+      "description": "Taskbar search returns local results only, which is faster and more private (mainly Windows 10).",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "CortanaConsent",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "widgets-off",
+      "category": "Shell",
+      "name": "Disable Widgets / News and interests",
+      "description": "Hides the Widgets board button and its background content (Windows 11; harmless on Windows 10).",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarDa",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "taskbar-search-icon",
+      "category": "Shell",
+      "name": "Taskbar search as icon only",
+      "description": "Shrinks the search box to an icon to free taskbar space.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "background-apps-off",
+      "category": "Background",
+      "name": "Disable background apps (UWP)",
+      "description": "Stops Store apps running in the background for the current user. Notifications from those apps may stop.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications",
+          "name": "GlobalUserDisabled",
+          "value": 1,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BackgroundAppGlobalToggle",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "startup-delay-off",
+      "category": "Startup",
+      "name": "Remove startup app delay",
+      "description": "Removes the artificial delay before startup apps launch after sign-in.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+          "name": "StartupDelayInMSec",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-background-off",
+      "category": "Background",
+      "name": "Disable Edge startup boost and background mode",
+      "description": "Microsoft Edge will not preload or keep running after its windows close.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "delivery-optimization-lan",
+      "category": "Network",
+      "name": "Delivery Optimization: local network only",
+      "description": "Windows Update downloads are shared only within your LAN, not uploaded to the internet. Updates themselves stay fully enabled.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "flush-dns",
+      "category": "Network",
+      "name": "Flush DNS resolver cache",
+      "description": "Clears cached DNS entries. One-time action with no persistent change; the cache rebuilds automatically.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "command",
+          "command": "flushDns"
+        }
+      ]
+    },
+    {
+      "id": "storage-sense-on",
+      "category": "Disk",
+      "name": "Enable Storage Sense",
+      "description": "Lets Windows automatically clean temporary files and Recycle Bin items on its schedule.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "01",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "clean-temp-7d",
+      "category": "Disk",
+      "name": "Delete temporary files older than 7 days",
+      "description": "Removes old files from user and Windows temp folders. Files in use are skipped. Deleted files cannot be restored by undo.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "command",
+          "command": "cleanTemp"
+        }
+      ]
+    },
+    {
+      "id": "svc-sysmain",
+      "category": "Services",
+      "name": "Disable SysMain (Superfetch)",
+      "description": "On SSD systems SysMain prefetching is usually unnecessary and can cause disk/CPU spikes. On HDD systems, leave it enabled.",
+      "risk": "Medium",
+      "profiles": [
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "SysMain",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-diagtrack",
+      "category": "Services",
+      "name": "Disable DiagTrack telemetry service",
+      "description": "Stops the Connected User Experiences and Telemetry service. Some diagnostic/feedback features stop working.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "DiagTrack",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-retaildemo",
+      "category": "Services",
+      "name": "Disable Retail Demo service",
+      "description": "Demo-mode service for store display PCs; unused on personal machines.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "RetailDemo",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-fax",
+      "category": "Services",
+      "name": "Disable Fax service",
+      "description": "Only needed if you send/receive faxes from this PC.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "Fax",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-mapsbroker",
+      "category": "Services",
+      "name": "Disable Downloaded Maps Manager",
+      "description": "Only needed for offline maps in the Maps app.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "MapsBroker",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-xbox-gip",
+      "category": "Services",
+      "name": "Disable Xbox Accessory Management service",
+      "description": "Only needed for Xbox controller accessory configuration via the Xbox Accessories app.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "XboxGipSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-xbox-save",
+      "category": "Services",
+      "name": "Disable Xbox Live Game Save service",
+      "description": "Only needed for Xbox cloud game saves on PC.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "XblGameSave",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-xbox-net",
+      "category": "Services",
+      "name": "Disable Xbox Live Networking service",
+      "description": "Only needed for Xbox Live multiplayer networking features.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "XboxNetApiSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-remote-registry",
+      "category": "Services",
+      "name": "Disable Remote Registry service",
+      "description": "Prevents remote registry editing; a sensible hardening step for most PCs.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "RemoteRegistry",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-print-spooler",
+      "category": "Services",
+      "name": "Disable Print Spooler",
+      "description": "WARNING: printing and PDF print queues stop working until re-enabled.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "Spooler",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-windows-search",
+      "category": "Services",
+      "name": "Set Windows Search to Manual",
+      "description": "Reduces indexing load but makes file/Outlook search slower or incomplete until the service starts.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "service",
+          "name": "WSearch",
+          "startupType": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "task-ceip-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Customer Experience Improvement task",
+      "description": "Stops the CEIP Consolidator scheduled task that uploads usage data.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\\\",
+          "taskName": "Consolidator",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-appraiser-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Compatibility Appraiser task",
+      "description": "Stops periodic app-compatibility telemetry scans. Windows Update compatibility checks still run when upgrading.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Application Experience\\\\",
+          "taskName": "Microsoft Compatibility Appraiser",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "appx-bing-news",
+      "category": "App removal",
+      "name": "Remove Microsoft News (Bing News)",
+      "description": "Uninstalls Microsoft.BingNews for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.BingNews"
+        }
+      ]
+    },
+    {
+      "id": "appx-get-help",
+      "category": "App removal",
+      "name": "Remove Get Help",
+      "description": "Uninstalls Microsoft.GetHelp for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.GetHelp"
+        }
+      ]
+    },
+    {
+      "id": "appx-get-started",
+      "category": "App removal",
+      "name": "Remove Get Started / Tips",
+      "description": "Uninstalls Microsoft.Getstarted for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Getstarted"
+        }
+      ]
+    },
+    {
+      "id": "appx-solitaire",
+      "category": "App removal",
+      "name": "Remove Microsoft Solitaire Collection",
+      "description": "Uninstalls Microsoft.MicrosoftSolitaireCollection for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.MicrosoftSolitaireCollection"
+        }
+      ]
+    },
+    {
+      "id": "appx-people",
+      "category": "App removal",
+      "name": "Remove People",
+      "description": "Uninstalls Microsoft.People for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.People"
+        }
+      ]
+    },
+    {
+      "id": "appx-todos",
+      "category": "App removal",
+      "name": "Remove Microsoft To Do",
+      "description": "Uninstalls Microsoft.Todos for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.Todos"
+        }
+      ]
+    },
+    {
+      "id": "appx-clipchamp",
+      "category": "App removal",
+      "name": "Remove Clipchamp",
+      "description": "Uninstalls Clipchamp.Clipchamp for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Clipchamp.Clipchamp"
+        }
+      ]
+    },
+    {
+      "id": "appx-feedback-hub",
+      "category": "App removal",
+      "name": "Remove Feedback Hub",
+      "description": "Uninstalls Microsoft.WindowsFeedbackHub for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.WindowsFeedbackHub"
+        }
+      ]
+    },
+    {
+      "id": "appx-zune-music",
+      "category": "App removal",
+      "name": "Remove legacy Media Player (Groove/Zune Music)",
+      "description": "Uninstalls Microsoft.ZuneMusic for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.ZuneMusic"
+        }
+      ]
+    },
+    {
+      "id": "appx-zune-video",
+      "category": "App removal",
+      "name": "Remove Movies & TV (Zune Video)",
+      "description": "Uninstalls Microsoft.ZuneVideo for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.ZuneVideo"
+        }
+      ]
+    },
+    {
+      "id": "appx-teams-chat",
+      "category": "App removal",
+      "name": "Remove Teams Chat (consumer)",
+      "description": "Uninstalls MicrosoftTeams for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "MicrosoftTeams"
+        }
+      ]
+    },
+    {
+      "id": "appx-your-phone",
+      "category": "App removal",
+      "name": "Remove Phone Link (Your Phone)",
+      "description": "Uninstalls Microsoft.YourPhone for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.YourPhone"
+        }
+      ]
+    },
+    {
+      "id": "appx-bing-weather",
+      "category": "App removal",
+      "name": "Remove MSN Weather (Bing Weather)",
+      "description": "Uninstalls Microsoft.BingWeather for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.BingWeather"
+        }
+      ]
+    },
+    {
+      "id": "appx-office-hub",
+      "category": "App removal",
+      "name": "Remove Microsoft 365 (Office) hub app",
+      "description": "Uninstalls Microsoft.MicrosoftOfficeHub for the current user. Not automatically reversible; reinstall free from the Microsoft Store if needed.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": false,
+      "actions": [
+        {
+          "type": "appx",
+          "packageName": "Microsoft.MicrosoftOfficeHub"
+        }
+      ]
+    }
+  ]
+}
