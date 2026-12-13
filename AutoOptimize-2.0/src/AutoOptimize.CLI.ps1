@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Auto Optimize 2.1.0 command-line mode (by minh3197).
+    Auto Optimize 2.1.0.1 command-line mode (by minh3197).
 
 .DESCRIPTION
     Scriptable front-end over the same engine as the GUI. The safety

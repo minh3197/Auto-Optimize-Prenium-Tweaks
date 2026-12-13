@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }
 <#
 .SYNOPSIS
-    Static Pester 5 tests for Auto Optimize 2.1.0.
+    Static Pester 5 tests for Auto Optimize 2.1.0.1.
 
 .DESCRIPTION
     These tests only READ files: they parse the PowerShell sources with
@@ -102,8 +102,8 @@ Describe 'Tweak catalog (src/tweaks.json)' {
         $script:Catalog | Should -Not -BeNullOrEmpty
     }
 
-    It 'declares version 2.1.0' {
-        $script:Catalog.version | Should -Be '2.1.0'
+    It 'declares version 2.1.0.1' {
+        $script:Catalog.version | Should -Be '2.1.0.1'
     }
 
     It 'declares exactly the Safe, Balanced, Gaming and Lightweight profiles' {
@@ -130,6 +130,18 @@ Describe 'Tweak catalog (src/tweaks.json)' {
             $_.category -eq '⚠️ Dangerous (Advanced)' -and $_.risk -ne 'High'
         })
         $nonHigh.Count | Should -Be 0
+    }
+
+    It 'has Vietnamese name and description for every tweak' {
+        $missing = @($script:Catalog.tweaks | Where-Object {
+            [string]::IsNullOrWhiteSpace($_.nameVi) -or
+            [string]::IsNullOrWhiteSpace($_.descriptionVi)
+        })
+        $missing.Count | Should -Be 0
+        $badDangerous = @($script:Catalog.tweaks | Where-Object {
+            $_.risk -eq 'High' -and $_.descriptionVi -notmatch '^CẢNH BÁO:'
+        })
+        $badDangerous.Count | Should -Be 0
     }
 
     It 'has unique tweak ids' {
@@ -191,7 +203,7 @@ Describe 'Tweak catalog (src/tweaks.json)' {
     }
 }
 
-Describe 'Conflicts (2.1.0)' {
+Describe 'Conflicts (2.1.0.1)' {
     It 'gives every tweak a conflicts list' {
         foreach ($tweak in @($script:Catalog.tweaks)) {
             $null -ne $tweak.PSObject.Properties['conflicts'] |
@@ -227,7 +239,7 @@ Describe 'Conflicts (2.1.0)' {
     }
 }
 
-Describe '2.1.0 feature surface (static text checks)' {
+Describe '2.1.0.1 feature surface (static text checks)' {
     It 'engine defines and exports the new functions' {
         $engine = Get-Content -LiteralPath $script:ModulePath -Raw
         foreach ($name in 'Get-AOTweakState','Get-AOTweakConflicts',
@@ -241,7 +253,7 @@ Describe '2.1.0 feature surface (static text checks)' {
         }
     }
 
-    It 'GUI has the 2.1.0 controls' {
+    It 'GUI has the 2.1.0.1 controls' {
         $gui = Get-Content -LiteralPath $script:GuiPath -Raw
         foreach ($control in 'RiskFilter','RefreshStateButton','ExportButton',
                 'ImportButton','BenchmarkButton','StartupButton','DnsButton',

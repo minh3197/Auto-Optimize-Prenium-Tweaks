@@ -5,10 +5,32 @@ All notable changes to Auto Optimize are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0.1] - Unreleased
+
+- Language modes are now 100% English and 100% Vietnamese: sidebar, pills, profiles, search, cards, categories, dialogs, main console logs, and Vietnamese `nameVi`/`descriptionVi` for all 697 tweaks (Dangerous descriptions start with `CẢNH BÁO:`).
+
+- 697 tweaks, Focus Session, Storage health.
+- Glass/blur GUI refresh: blurred purple glows, translucent sidebar/cards/console, card hover lift, smooth toggles and section transitions.
+- Sparkle-style purple GUI, Dangerous at the bottom of Tweaks, disclaimer
+  on any Apply.
+
 ## [2.1.0] - Unreleased
 
 ### Added
 
+- **Catalog expansion to 697 tweaks** (+60 local batch): input/shell/visual,
+  Explorer, settings-sync and update active-hours controls, network
+  (SMB/DNS/TCP), 14 more services, 8 scheduled tasks, 6 Appx removals and
+  4 more locked Dangerous entries (64 total). Profiles: Safe 22,
+  Balanced 148, Gaming 69, Lightweight 389; 206 tweaks are manual-only.
+  Prepared locally; not yet tested on real Windows.
+- **Focus Session** (`Start-AOFocusSession` / `Stop-AOFocusSession`):
+  temporary quiet mode with disclaimer, verified Restore Point first,
+  prior values (including missing values) saved to a session file and
+  restored exactly on stop.
+- **Storage health** (`Get-AOStorageHealth`): read-only physical-disk
+  health/media/bus, wear/temperature/power-on hours when exposed,
+  logical free space and TRIM status.
 - **Catalog expansion to 637 tweaks** (+169 in the latest local batch,
   still version 2.1.0): input, shell/visual, Explorer navigation-pane
   cleanup, privacy, Edge/Office background controls, network, power

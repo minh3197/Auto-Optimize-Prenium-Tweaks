@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Static validation for the Auto Optimize 2.1.0 tweak catalog.
+Static validation for the Auto Optimize 2.1.0.1 tweak catalog.
 
 Stdlib only; runs on Linux and Windows. Never applies a tweak and never
 needs administrator rights -- it only reads files.
@@ -18,14 +18,16 @@ Exit code is non-zero if any check fails.
 
 Catalog contract:
   {
-    "version": "2.1.0",
+    "version": "2.1.0.1",
     "profiles": ["Safe", "Balanced", "Gaming", "Lightweight"],
     "tweaks": [
       {
         "id": "<unique kebab-case>",
         "category": str,
         "name": str (English),
+        "nameVi": str (Vietnamese),
         "description": str (English),
+        "descriptionVi": str (Vietnamese),
         "risk": "Low" | "Medium" | "High",
         "profiles": [<subset of profiles>; empty = manual only],
         "requiresReboot": bool,
@@ -56,14 +58,15 @@ Safety rules:
   * A Medium/High risk tweak must not be in the Safe profile.
   * A non-reversible tweak must be Medium risk or higher.
   * High risk tweaks live ONLY in the "⚠️ Dangerous (Advanced)"
-    category, belong to NO profile (manual only), and their
-    description must start with "WARNING:".
+    category, belong to NO profile (manual only), their English
+    description must start with "WARNING:", and their Vietnamese
+    descriptionVi must start with "CẢNH BÁO:".
   * The Dangerous category contains only High risk tweaks.
   * The catalog holds at least 140 tweaks.
   * "conflicts" entries reference existing tweaks, are symmetric,
     never self-reference, and no single profile contains both sides
     of a conflict pair.
-  * 2.1.0 feature surface exists: CLI script, and the engine exports
+  * 2.1.0.1 feature surface exists: CLI script, and the engine exports
     the state/conflict/benchmark/startup/DNS/restore-point/update
     functions the GUI and CLI call.
 """
@@ -77,7 +80,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = REPO_ROOT / "src" / "tweaks.json"
 
-EXPECTED_VERSION = "2.1.0"
+EXPECTED_VERSION = "2.1.0.1"
 EXPECTED_PROFILES = ["Safe", "Balanced", "Gaming", "Lightweight"]
 RISKS = ("Low", "Medium", "High")
 REGISTRY_VALUE_TYPES = (
@@ -442,7 +445,9 @@ def validate_catalog(reporter):
 
         check_required_str(reporter, tweak, "category", where)
         check_required_str(reporter, tweak, "name", where)
+        check_required_str(reporter, tweak, "nameVi", where)
         check_required_str(reporter, tweak, "description", where)
+        check_required_str(reporter, tweak, "descriptionVi", where)
 
         risk = tweak.get("risk")
         if risk not in RISKS:
@@ -521,6 +526,13 @@ def validate_catalog(reporter):
                     "%s: High-risk tweak description must start "
                     "with 'WARNING:'" % where
                 )
+            description_vi = tweak.get("descriptionVi")
+            if not (isinstance(description_vi, str)
+                    and description_vi.startswith("CẢNH BÁO:")):
+                reporter.error(
+                    "%s: High-risk tweak descriptionVi must start "
+                    "with 'CẢNH BÁO:'" % where
+                )
         if category == DANGEROUS_CATEGORY and risk != "High":
             reporter.error(
                 "%s: category %r may only contain High-risk tweaks, "
@@ -570,7 +582,7 @@ def validate_catalog(reporter):
 
 
 def validate_feature_surface(reporter):
-    """2.1.0: CLI exists and engine/GUI expose the new feature surface."""
+    """2.1.0.1: CLI exists and engine/GUI expose the new feature surface."""
     cli_path = REPO_ROOT / "src" / "AutoOptimize.CLI.ps1"
     if not cli_path.is_file():
         reporter.error("missing CLI script: src/AutoOptimize.CLI.ps1")
