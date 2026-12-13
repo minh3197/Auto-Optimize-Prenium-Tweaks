@@ -7,6 +7,9 @@
     preview (dry run), restore-point creation, apply with backup, undo from
     backup, and optional SFC/DISM maintenance. All logic lives in
     AutoOptimize.psm1; this file is presentation only.
+
+    Author: minh3197
+    Copyright (c) minh3197. See the repository license for terms of use.
 #>
 [CmdletBinding()]
 param([switch]$PreviewOnly)
@@ -23,13 +26,13 @@ $catalog = Get-AOCatalog
 $info    = Get-AOSystemInfo
 
 # ------------------------------------------------------------ theme (system)
-$lightTheme = $true
+$script:LightTheme = $true
 try {
     $v = Get-ItemPropertyValue -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' `
         -Name 'AppsUseLightTheme' -ErrorAction Stop
-    $lightTheme = ($v -eq 1)
+    $script:LightTheme = ($v -eq 1)
 } catch { }
-if ($lightTheme) {
+if ($script:LightTheme) {
     $bg = '#F3F3F3'; $surface = '#FFFFFF'; $fg = '#1B1B1B'; $muted = '#5D5D5D'; $border = '#D9D9D9'; $accent = '#0067C0'
 } else {
     $bg = '#202020'; $surface = '#2B2B2B'; $fg = '#F3F3F3'; $muted = '#A8A8A8'; $border = '#3D3D3D'; $accent = '#4CC2FF'
@@ -39,33 +42,39 @@ $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="⚡ Auto Optimize 2.0.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
-        WindowStartupLocation="CenterScreen" Background="$bg" Foreground="$fg"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
         FontFamily="Segoe UI" FontSize="13">
   <Window.Resources>
+    <SolidColorBrush x:Key="BgBrush" Color="$bg"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="$surface"/>
+    <SolidColorBrush x:Key="FgBrush" Color="$fg"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="$muted"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="$border"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="$accent"/>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="14,7"/>
       <Setter Property="Margin" Value="0,0,8,0"/>
-      <Setter Property="Background" Value="$surface"/>
-      <Setter Property="Foreground" Value="$fg"/>
-      <Setter Property="BorderBrush" Value="$border"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style TargetType="TextBox">
-      <Setter Property="Background" Value="$surface"/>
-      <Setter Property="Foreground" Value="$fg"/>
-      <Setter Property="BorderBrush" Value="$border"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
       <Setter Property="Padding" Value="8,6"/>
     </Style>
     <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="$fg"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
       <Setter Property="Margin" Value="4,3"/>
     </Style>
     <Style TargetType="Expander">
-      <Setter Property="Foreground" Value="$fg"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
       <Setter Property="Margin" Value="0,0,0,6"/>
-      <Setter Property="Background" Value="$surface"/>
-      <Setter Property="BorderBrush" Value="$border"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,4"/>
     </Style>
@@ -77,25 +86,35 @@ $xaml = @"
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
-      <RowDefinition Height="150"/>
+      <RowDefinition Height="140"/>
+      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0">
+    <Grid Grid.Row="0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
       <TextBlock Text="⚡ Auto Optimize 2.0.0" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock x:Name="SystemInfoText" Foreground="$muted" Margin="0,2,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="by minh3197" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,1,0,0"/>
+      <TextBlock x:Name="SystemInfoText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
       <TextBlock x:Name="AdminWarning" Foreground="#D83B01" FontWeight="SemiBold" Margin="0,4,0,0"
                  Text="Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat)."
                  Visibility="Collapsed"/>
-    </StackPanel>
+      </StackPanel>
+      <Button x:Name="ThemeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,4,0,0"
+              Content="Dark mode" ToolTip="Switch between light and dark mode"/>
+    </Grid>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
       <TextBlock Text="Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-      <Button x:Name="ProfileSafe" Content="🛡️ Safe"/>
-      <Button x:Name="ProfileBalanced" Content="⚖️ Balanced"/>
-      <Button x:Name="ProfileGaming" Content="🎮 Gaming"/>
-      <Button x:Name="ProfileLightweight" Content="🪶 Lightweight"/>
+      <Button x:Name="ProfileSafe" Content="Safe"/>
+      <Button x:Name="ProfileBalanced" Content="Balanced"/>
+      <Button x:Name="ProfileGaming" Content="Gaming"/>
+      <Button x:Name="ProfileLightweight" Content="Lightweight"/>
       <Button x:Name="SelectNone" Content="Select none"/>
-      <TextBlock x:Name="SelectedCount" VerticalAlignment="Center" Foreground="$muted" Margin="8,0,0,0"/>
+      <TextBlock x:Name="SelectedCount" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0"/>
     </StackPanel>
 
     <Grid Grid.Row="2" Margin="0,10,0,10">
@@ -104,10 +123,10 @@ $xaml = @"
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <TextBox x:Name="SearchBox" Grid.Column="0" ToolTip="Search tweaks by name, category or description"/>
-      <TextBlock Grid.Column="1" Text="  Search tweaks" VerticalAlignment="Center" Foreground="$muted"/>
+      <TextBlock Grid.Column="1" Text="  Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
     </Grid>
 
-    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" BorderBrush="$border" BorderThickness="1" Background="$surface">
+    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource SurfaceBrush}">
       <StackPanel x:Name="TweakPanel" Margin="10"/>
     </ScrollViewer>
 
@@ -115,21 +134,25 @@ $xaml = @"
       <CheckBox x:Name="AllowNoRestorePoint"
                 Content="I understand: apply even if a fresh restore point cannot be created (not recommended)"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-        <Button x:Name="PreviewButton" Content="👀 Preview changes (dry run)"/>
-        <Button x:Name="RestorePointButton" Content="⏪ Create restore point"/>
-        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold"/>
-        <Button x:Name="UndoButton" Content="↩️ Undo from backup..."/>
+        <Button x:Name="PreviewButton" Content="Preview changes (dry run)"/>
+        <Button x:Name="RestorePointButton" Content="Create restore point"/>
+        <Button x:Name="ApplyButton" Content="Apply selected" FontWeight="SemiBold"/>
+        <Button x:Name="UndoButton" Content="Undo from backup..."/>
         <Button x:Name="SystemRestoreButton" Content="Open System Restore"/>
         <Button x:Name="MaintenanceButton" Content="Maintenance (DISM + SFC)..."/>
       </StackPanel>
       <ProgressBar x:Name="Progress" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="0"
-                   Foreground="$accent" Background="$surface" BorderBrush="$border"/>
-      <TextBlock x:Name="ProgressText" Foreground="$muted" Margin="0,4,0,0"/>
+                   Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+      <TextBlock x:Name="ProgressText" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
     </StackPanel>
 
     <TextBox x:Name="LogBox" Grid.Row="5" Margin="0,10,0,0" IsReadOnly="True"
              VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
              FontFamily="Consolas" FontSize="12"/>
+
+    <TextBlock x:Name="CopyrightText" Grid.Row="6" Margin="0,10,0,0" FontSize="11"
+               HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
+               Text="© minh3197 — Auto Optimize 2.0.0"/>
   </Grid>
 </Window>
 "@
@@ -145,6 +168,28 @@ $progressText = Get-Control 'ProgressText'
 $searchBox    = Get-Control 'SearchBox'
 $tweakPanel   = Get-Control 'TweakPanel'
 $selectedText = Get-Control 'SelectedCount'
+
+(Get-Control 'CopyrightText').Text =
+    "© $((Get-Date).Year) minh3197 — Auto Optimize 2.0.0"
+
+function Set-AOTheme {
+    param([bool]$Light)
+    $script:LightTheme = $Light
+    if ($Light) {
+        $palette = @{ BgBrush='#F3F3F3'; SurfaceBrush='#FFFFFF'; FgBrush='#1B1B1B'
+                      MutedBrush='#5D5D5D'; BorderBrush='#D9D9D9'; AccentBrush='#0067C0' }
+    } else {
+        $palette = @{ BgBrush='#202020'; SurfaceBrush='#2B2B2B'; FgBrush='#F3F3F3'
+                      MutedBrush='#A8A8A8'; BorderBrush='#3D3D3D'; AccentBrush='#4CC2FF' }
+    }
+    foreach ($key in $palette.Keys) {
+        $window.Resources[$key].Color =
+            [System.Windows.Media.ColorConverter]::ConvertFromString($palette[$key])
+    }
+    (Get-Control 'ThemeButton').Content = if ($Light) { 'Dark mode' } else { 'Light mode' }
+}
+Set-AOTheme -Light $script:LightTheme
+(Get-Control 'ThemeButton').Add_Click({ Set-AOTheme -Light (-not $script:LightTheme) })
 
 function Add-Log {
     param([string]$Line, [string]$Level = 'Info')
@@ -215,7 +260,7 @@ function Build-TweakList {
             $desc.Text = $tweak.description
             $desc.TextWrapping = 'Wrap'
             $desc.Margin = '24,0,8,6'
-            $desc.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($muted)
+            $desc.Foreground = $window.Resources['MutedBrush']
             $desc.FontSize = 12
             $stack.Children.Add($cb) | Out-Null
             $stack.Children.Add($desc) | Out-Null
@@ -347,8 +392,8 @@ function Set-Busy {
     $picker.Width = 520; $picker.Height = 360
     $picker.WindowStartupLocation = 'CenterOwner'
     $picker.Owner = $window
-    $picker.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($bg)
-    $picker.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($fg)
+    $picker.Background = $window.Resources['BgBrush']
+    $picker.Foreground = $window.Resources['FgBrush']
     $grid = New-Object System.Windows.Controls.Grid
     $grid.Margin = '14'
     $grid.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition -Property @{ Height = 'Auto' }))

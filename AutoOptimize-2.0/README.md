@@ -10,6 +10,8 @@
 
 🪟 **Make Windows feel lighter.** 🎮 **Keep gaming smooth.** 🛡️ **Stay protected while you tweak.**
 
+<p align="center"><sub>by <b>minh3197</b> · © minh3197</sub></p>
+
 
 ✨ A clean-room rewrite of the Auto Optimize tweak tool for Windows 10 and
 Windows 11, with a graphical interface, reversible changes, and safety
