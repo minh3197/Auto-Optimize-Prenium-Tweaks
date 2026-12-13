@@ -65,6 +65,13 @@ Restore Point manager, update checker, CLI mode.
 - **Gate:** recommendations reviewed against at least three machine types
   (desktop, laptop, low-RAM)
 
+### 🎛️ 2.6 — GPU / CPU / RAM branches
+- Hardware detection first: NVIDIA (discrete), AMD (integrated + discrete),
+  Intel (integrated + Arc), unknown/VM fallback to generic tweaks only
+- Per-branch GPU optimization, CPU burden reduction, RAM pressure discipline
+- Full specification: `docs/PROMPT-GPU-CPU-RAM.md`
+- **Gate:** detection + apply/undo verified per branch on real machines
+
 ### 🚀 3.0 — Packaging & public release
 - Portable EXE + auditable PowerShell source
 - Code signing, signed tweak catalog
