@@ -75,7 +75,7 @@ No installer is required; the tool runs from the folder you extracted it to.
 ## ✨ What's new in 2.1.0.1
 
 > 🇻🇳 **Tóm tắt:** bản 2.1.0.1 có **697 tweak**, giao diện tím kính mờ
-> phong cách Sparkle, mục Dangerous nằm cuối Tweaks và bị khóa, cảnh báo
+> phong cách Liquid Glass, mục Dangerous nằm cuối Tweaks và bị khóa, cảnh báo
 > miễn trừ trách nhiệm khi bấm Apply, thêm Smart Scan, Focus Session,
 > Storage health, RAM analyzer, Ping test, System audit và Cache report.
 
@@ -286,6 +286,4 @@ this note and the audit document with it so the provenance stays clear.
 
 ---
 
-*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.1.0 là bản viết lại
-clean-room, ưu tiên an toàn (restore point bắt buộc, xem trước, hoàn tác)
-và không hứa hẹn tăng FPS.*
+
