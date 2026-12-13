@@ -35,15 +35,15 @@ try {
     $script:LightTheme = ($v -eq 1)
 } catch { }
 if ($script:LightTheme) {
-    $bg = '#F3F3F3'; $surface = '#FFFFFF'; $fg = '#1B1B1B'; $muted = '#5D5D5D'; $border = '#D9D9D9'; $accent = '#0067C0'
+    $bg = '#F5F0FF'; $surface = '#FFFFFF'; $fg = '#241433'; $muted = '#6D5A85'; $border = '#DDD0F5'; $accent = '#7C3AED'
 } else {
-    $bg = '#202020'; $surface = '#2B2B2B'; $fg = '#F3F3F3'; $muted = '#A8A8A8'; $border = '#3D3D3D'; $accent = '#4CC2FF'
+    $bg = '#17111F'; $surface = '#241A33'; $fg = '#F3EEFF'; $muted = '#B8A6D9'; $border = '#3D2A5C'; $accent = '#A855F7'
 }
 
 $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="⚡ Auto Optimize 2.1.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
+        Title="⚡ Auto Optimize 2.1.0" Width="1180" Height="760" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
         FontFamily="Segoe UI" FontSize="13" Opacity="0">
   <Window.Triggers>
@@ -119,7 +119,32 @@ $xaml = @"
       <Setter Property="Padding" Value="8,4"/>
     </Style>
   </Window.Resources>
-  <Grid Margin="16">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="224"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="#2A1545">
+      <Grid Margin="18,20,18,16">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+          <TextBlock Text="⚡ Auto Optimize" FontSize="20" FontWeight="Bold" Foreground="White"/>
+          <TextBlock Text="by minh3197" Foreground="#C4B5FD" Margin="0,2,0,22"/>
+          <Button x:Name="NavOverview" Content="🏠  Overview" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#7C3AED" Foreground="White" BorderBrush="#7C3AED"/>
+          <Button x:Name="NavSystem" Content="🖥️  System config" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
+          <Button x:Name="NavTweaks" Content="⚙️  Tweaks" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
+          <Button x:Name="NavTools" Content="🛠️  Tools" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
+          <Button x:Name="NavDangerous" Content="⚠️  Dangerous" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#4A1630" Foreground="#FCA5A5" BorderBrush="#7F1D3A"/>
+          <Button x:Name="NavRestore" Content="⏪  Restore" HorizontalContentAlignment="Left" Margin="0,14,0,0" Background="#A855F7" Foreground="White" BorderBrush="#A855F7" FontWeight="SemiBold"/>
+        </StackPanel>
+        <TextBlock Grid.Row="2" Text="© minh3197" Foreground="#A78BFA" FontSize="11" HorizontalAlignment="Center"/>
+      </Grid>
+    </Border>
+  <Grid Grid.Column="1" Margin="16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
@@ -213,6 +238,7 @@ $xaml = @"
                HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                Text="© minh3197 — Auto Optimize 2.1.0"/>
   </Grid>
+  </Grid>
 </Window>
 "@
 
@@ -227,6 +253,25 @@ $progressText = Get-Control 'ProgressText'
 $searchBox    = Get-Control 'SearchBox'
 $tweakPanel   = Get-Control 'TweakPanel'
 $selectedText = Get-Control 'SelectedCount'
+
+# Sidebar navigation (Bel's sketch): filter the tweak list per section.
+function Set-AONavFilter {
+    param([string]$Filter, [string]$Label)
+    $searchBox.Text = $Filter
+    Invoke-AOFadeIn -Element $tweakPanel
+    Add-Log "Section: $Label"
+}
+(Get-Control 'NavOverview').Add_Click({ Set-AONavFilter '' 'Overview' })
+(Get-Control 'NavSystem').Add_Click({ Set-AONavFilter 'System' 'System config' })
+(Get-Control 'NavTweaks').Add_Click({ Set-AONavFilter '' 'Tweaks' })
+(Get-Control 'NavTools').Add_Click({ Set-AONavFilter '' 'Tools (see tool buttons below)' })
+(Get-Control 'NavDangerous').Add_Click({ Set-AONavFilter 'Dangerous' 'Dangerous (Advanced)' })
+(Get-Control 'NavRestore').Add_Click({
+    try {
+        $peer = New-Object System.Windows.Automation.Peers.ButtonAutomationPeer((Get-Control 'RestorePointsButton'))
+        $peer.Invoke()
+    } catch { Add-Log 'Use the Restore points button below.' 'Warning' }
+})
 
 # ------------------------------------------------------------- i18n (EN/VI)
 # Interface chrome is translated; tweak names/descriptions stay in
@@ -292,11 +337,11 @@ function Set-AOTheme {
     param([bool]$Light)
     $script:LightTheme = $Light
     if ($Light) {
-        $palette = @{ BgBrush='#F3F3F3'; SurfaceBrush='#FFFFFF'; FgBrush='#1B1B1B'
-                      MutedBrush='#5D5D5D'; BorderBrush='#D9D9D9'; AccentBrush='#0067C0' }
+        $palette = @{ BgBrush='#F5F0FF'; SurfaceBrush='#FFFFFF'; FgBrush='#241433'
+                      MutedBrush='#6D5A85'; BorderBrush='#DDD0F5'; AccentBrush='#7C3AED' }
     } else {
-        $palette = @{ BgBrush='#202020'; SurfaceBrush='#2B2B2B'; FgBrush='#F3F3F3'
-                      MutedBrush='#A8A8A8'; BorderBrush='#3D3D3D'; AccentBrush='#4CC2FF' }
+        $palette = @{ BgBrush='#17111F'; SurfaceBrush='#241A33'; FgBrush='#F3EEFF'
+                      MutedBrush='#B8A6D9'; BorderBrush='#3D2A5C'; AccentBrush='#A855F7' }
     }
     foreach ($key in $palette.Keys) {
         $window.Resources[$key].Color =
