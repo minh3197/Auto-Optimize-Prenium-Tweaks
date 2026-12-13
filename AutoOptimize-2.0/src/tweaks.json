@@ -421,7 +421,9 @@
       ],
       "requiresReboot": false,
       "reversible": true,
-      "conflicts": [],
+      "conflicts": [
+        "explorer-open-downloads"
+      ],
       "actions": [
         {
           "type": "registry",
@@ -7773,7 +7775,8 @@
       "requiresReboot": true,
       "reversible": true,
       "conflicts": [
-        "crash-dump-none"
+        "crash-dump-none",
+        "crash-dump-kernel"
       ],
       "actions": [
         {
@@ -9043,7 +9046,9 @@
       "profiles": [],
       "requiresReboot": false,
       "reversible": true,
-      "conflicts": [],
+      "conflicts": [
+        "smartscreen-warn-on"
+      ],
       "actions": [
         {
           "type": "registry",
@@ -12783,7 +12788,8 @@
       "requiresReboot": false,
       "reversible": true,
       "conflicts": [
-        "crash-dump-small"
+        "crash-dump-small",
+        "crash-dump-kernel"
       ],
       "actions": [
         {
@@ -16466,6 +16472,1509 @@
           "type": "service",
           "name": "VSS",
           "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "game-dvr-audio-capture-off",
+      "category": "Gaming",
+      "name": "Disable Game DVR audio capture",
+      "nameVi": "Tắt ghi âm thanh của Game DVR",
+      "description": "Stops background game capture from recording audio, reducing capture overhead. Manual recordings you start yourself are unaffected.",
+      "descriptionVi": "Ngăn tính năng ghi game nền ghi âm thanh, giảm tải khi ghi hình. Việc ghi hình thủ công do bạn tự bắt đầu không bị ảnh hưởng.",
+      "risk": "Low",
+      "profiles": [
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AudioCaptureEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "game-dvr-cursor-capture-off",
+      "category": "Gaming",
+      "name": "Disable Game DVR cursor capture",
+      "nameVi": "Tắt ghi con trỏ của Game DVR",
+      "description": "Stops background game capture from recording the mouse cursor, slightly reducing capture overhead.",
+      "descriptionVi": "Ngăn tính năng ghi game nền ghi con trỏ chuột, giảm nhẹ tải khi ghi hình.",
+      "risk": "Low",
+      "profiles": [
+        "Gaming",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "CursorCaptureEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "keyboard-caps-lock-to-ctrl",
+      "category": "Input",
+      "name": "Remap Caps Lock to Ctrl",
+      "nameVi": "Đổi phím Caps Lock thành Ctrl",
+      "description": "Remaps Caps Lock to left Ctrl for shortcuts and gaming. Requires a restart; undo restores the normal Caps Lock key.",
+      "descriptionVi": "Đổi Caps Lock thành Ctrl trái để dùng phím tắt và chơi game. Cần khởi động lại; hoàn tác sẽ khôi phục phím Caps Lock bình thường.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Keyboard Layout",
+          "name": "Scancode Map",
+          "value": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            29,
+            0,
+            58,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "valueType": "Binary"
+        }
+      ]
+    },
+    {
+      "id": "mouse-left-handed-buttons",
+      "category": "Input",
+      "name": "Swap mouse buttons (left-handed)",
+      "nameVi": "Đảo nút chuột (cho người thuận tay trái)",
+      "description": "Swaps the primary and secondary mouse buttons for left-handed use.",
+      "descriptionVi": "Đảo nút chuột chính và phụ cho người thuận tay trái.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "SwapMouseButtons",
+          "value": "1",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "access-keys-underline-always",
+      "category": "Input",
+      "name": "Always underline access keys",
+      "nameVi": "Luôn gạch chân phím truy cập",
+      "description": "Always underlines menu access keys (Alt shortcuts) instead of only after pressing Alt.",
+      "descriptionVi": "Luôn gạch chân phím truy cập trong menu (phím tắt Alt) thay vì chỉ sau khi nhấn Alt.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility\\Keyboard Preference",
+          "name": "On",
+          "value": "1",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "scrollbar-always-show",
+      "category": "Visual",
+      "name": "Always show scrollbars",
+      "nameVi": "Luôn hiện thanh cuộn",
+      "description": "Keeps scrollbars visible instead of hiding them until hover (Windows 11).",
+      "descriptionVi": "Giữ thanh cuộn luôn hiển thị thay vì ẩn cho tới khi di chuột qua (Windows 11).",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Control Panel\\Accessibility",
+          "name": "DynamicScrollbars",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "desktop-icons-hide",
+      "category": "Visual",
+      "name": "Hide desktop icons",
+      "nameVi": "Ẩn biểu tượng trên màn hình nền",
+      "description": "Hides all desktop icons for a clean desktop. Files on the desktop are not deleted.",
+      "descriptionVi": "Ẩn mọi biểu tượng trên màn hình nền cho gọn. Tệp trên màn hình nền không bị xóa.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideIcons",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "explorer-icon-cache-large",
+      "category": "Explorer",
+      "name": "Enlarge Explorer icon cache",
+      "nameVi": "Tăng bộ nhớ đệm biểu tượng của Explorer",
+      "description": "Raises the Explorer icon cache to 4096 icons, reducing icon redraws in large folders at the cost of a little memory.",
+      "descriptionVi": "Tăng bộ nhớ đệm biểu tượng của Explorer lên 4096 biểu tượng, giảm vẽ lại biểu tượng trong thư mục lớn với chi phí một ít bộ nhớ.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "Max Cached Icons",
+          "value": "4096",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "explorer-open-downloads",
+      "category": "Explorer",
+      "name": "Open File Explorer to Downloads",
+      "nameVi": "Mở File Explorer vào thư mục Tải xuống",
+      "description": "File Explorer opens to the Downloads folder instead of Home or This PC (Windows 11). Conflicts with opening to This PC.",
+      "descriptionVi": "File Explorer mở vào thư mục Tải xuống thay vì Trang chủ hoặc Máy tính này (Windows 11). Xung đột với tùy chọn mở vào Máy tính này.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [
+        "explorer-open-this-pc"
+      ],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "value": 3,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "shortcut-arrow-hide",
+      "category": "Explorer",
+      "name": "Hide shortcut arrow overlay",
+      "nameVi": "Ẩn mũi tên trên biểu tượng lối tắt",
+      "description": "Replaces the shortcut arrow overlay with a transparent icon. Sign out or restart Explorer to see the change.",
+      "descriptionVi": "Thay mũi tên trên biểu tượng lối tắt bằng biểu tượng trong suốt. Đăng xuất hoặc khởi động lại Explorer để thấy thay đổi.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Icons",
+          "name": "29",
+          "value": "%windir%\\System32\\shell32.dll,-50",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "explorer-network-thumbnails-off",
+      "category": "Explorer",
+      "name": "Disable thumbnails on network folders",
+      "nameVi": "Tắt hình thu nhỏ trong thư mục mạng",
+      "description": "Stops Explorer from generating thumbnails for files on network shares, which can be slow over Wi-Fi.",
+      "descriptionVi": "Ngăn Explorer tạo hình thu nhỏ cho tệp trên chia sẻ mạng, việc này có thể chậm qua Wi-Fi.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "DisableThumbnailsOnNetworkFolders",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "recycle-bin-delete-immediately",
+      "category": "Explorer",
+      "name": "Delete files immediately (skip Recycle Bin)",
+      "nameVi": "Xóa tệp ngay lập tức (bỏ qua Thùng rác)",
+      "description": "Files are permanently deleted instead of going to the Recycle Bin. Deleted files cannot be restored from the bin.",
+      "descriptionVi": "Tệp bị xóa vĩnh viễn thay vì vào Thùng rác. Tệp đã xóa không thể khôi phục từ thùng rác.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket",
+          "name": "NukeOnDelete",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "explorer-store-open-with-off",
+      "category": "Explorer",
+      "name": "Remove Store from Open With",
+      "nameVi": "Xóa Store khỏi menu Mở bằng",
+      "description": "Stops Windows from suggesting Microsoft Store apps in the Open With dialog.",
+      "descriptionVi": "Ngăn Windows đề xuất ứng dụng Microsoft Store trong hộp thoại Mở bằng.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "NoUseStoreOpenWith",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "start-most-used-apps-hide",
+      "category": "Shell",
+      "name": "Hide most-used apps in Start",
+      "nameVi": "Ẩn ứng dụng dùng nhiều nhất trong Start",
+      "description": "Hides the most-used apps list in the Start menu.",
+      "descriptionVi": "Ẩn danh sách ứng dụng dùng nhiều nhất trong menu Start.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "ShowOrHideMostUsedApps",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "start-recommended-section-hide",
+      "category": "Shell",
+      "name": "Hide Recommended section in Start",
+      "nameVi": "Ẩn mục Đề xuất trong Start",
+      "description": "Hides the Recommended section of the Windows 11 Start menu on supported editions.",
+      "descriptionVi": "Ẩn mục Đề xuất của menu Start Windows 11 trên các phiên bản được hỗ trợ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "HideRecommendedSection",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "alt-tab-hide-edge-tabs",
+      "category": "Shell",
+      "name": "Hide Edge tabs from Alt+Tab",
+      "nameVi": "Ẩn tab Edge khỏi Alt+Tab",
+      "description": "Alt+Tab shows windows only, not individual Microsoft Edge tabs.",
+      "descriptionVi": "Alt+Tab chỉ hiện cửa sổ, không hiện từng tab Microsoft Edge.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "MultiTaskingAltTabFilter",
+          "value": 3,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "snap-bar-off",
+      "category": "Shell",
+      "name": "Disable Snap Bar on window drag",
+      "nameVi": "Tắt thanh Snap khi kéo cửa sổ",
+      "description": "Stops the Snap Bar from appearing at the top of the screen when dragging a window (Windows 11).",
+      "descriptionVi": "Ngăn thanh Snap xuất hiện ở đầu màn hình khi kéo cửa sổ (Windows 11).",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "EnableSnapBar",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-hide-first-run",
+      "category": "Background",
+      "name": "Hide Edge first-run experience",
+      "nameVi": "Ẩn màn hình chào mừng lần đầu của Edge",
+      "description": "Skips the Microsoft Edge first-run welcome and import prompts for new profiles.",
+      "descriptionVi": "Bỏ qua màn hình chào mừng và nhắc nhập dữ liệu lần đầu của Microsoft Edge cho hồ sơ mới.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HideFirstRunExperience",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-default-browser-prompt-off",
+      "category": "Background",
+      "name": "Disable Edge default-browser prompt",
+      "nameVi": "Tắt nhắc đặt Edge làm trình duyệt mặc định",
+      "description": "Stops Microsoft Edge from prompting to become the default browser.",
+      "descriptionVi": "Ngăn Microsoft Edge nhắc đặt làm trình duyệt mặc định.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DefaultBrowserSettingEnabled",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-import-first-run-off",
+      "category": "Background",
+      "name": "Disable Edge automatic import on first run",
+      "nameVi": "Tắt tự động nhập dữ liệu lần đầu của Edge",
+      "description": "Stops Microsoft Edge from automatically importing data from other browsers on first run.",
+      "descriptionVi": "Ngăn Microsoft Edge tự động nhập dữ liệu từ trình duyệt khác khi chạy lần đầu.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ImportOnFirstRun",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-ie-mode-off",
+      "category": "Background",
+      "name": "Disable Edge IE mode",
+      "nameVi": "Tắt chế độ IE của Edge",
+      "description": "Disables Internet Explorer mode in Microsoft Edge, reducing legacy attack surface. Sites that require IE mode will not work.",
+      "descriptionVi": "Tắt chế độ Internet Explorer trong Microsoft Edge, giảm bề mặt tấn công cũ. Trang web cần chế độ IE sẽ không hoạt động.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "InternetExplorerIntegrationLevel",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-password-monitor-off",
+      "category": "Background",
+      "name": "Disable Edge password monitor",
+      "nameVi": "Tắt giám sát mật khẩu của Edge",
+      "description": "Stops Microsoft Edge from checking saved passwords against known breaches online.",
+      "descriptionVi": "Ngăn Microsoft Edge kiểm tra mật khẩu đã lưu với các vụ rò rỉ đã biết trên mạng.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "PasswordMonitorAllowed",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-typosquatting-checker-on",
+      "category": "Background",
+      "name": "Enable Edge typosquatting checker",
+      "nameVi": "Bật kiểm tra trang giả mạo tên miền của Edge",
+      "description": "Warns when a site address looks like a typo-squatted copy of a popular site.",
+      "descriptionVi": "Cảnh báo khi địa chỉ trang trông giống bản sao giả mạo lỗi gõ của một trang phổ biến.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "TyposquattingCheckerEnabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-enhanced-security-balanced",
+      "category": "Background",
+      "name": "Edge enhanced security (balanced)",
+      "nameVi": "Bảo mật nâng cao của Edge (cân bằng)",
+      "description": "Enables Microsoft Edge enhanced security mode in balanced mode. Some sites may run slower or lose advanced JavaScript features.",
+      "descriptionVi": "Bật chế độ bảo mật nâng cao của Microsoft Edge ở mức cân bằng. Một số trang có thể chạy chậm hơn hoặc mất tính năng JavaScript nâng cao.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EnhanceSecurityMode",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-dns-over-https-automatic",
+      "category": "Background",
+      "name": "Edge DNS-over-HTTPS (automatic)",
+      "nameVi": "DNS qua HTTPS của Edge (tự động)",
+      "description": "Lets Microsoft Edge use DNS-over-HTTPS automatically when the configured resolver supports it.",
+      "descriptionVi": "Cho phép Microsoft Edge tự động dùng DNS qua HTTPS khi máy chủ phân giải đã cấu hình hỗ trợ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DnsOverHttpsMode",
+          "value": "automatic",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "edge-web-widgets-off",
+      "category": "Background",
+      "name": "Disable Edge web widget bar",
+      "nameVi": "Tắt thanh tiện ích web của Edge",
+      "description": "Disables the Microsoft Edge web widget (Edge bar) feature.",
+      "descriptionVi": "Tắt tính năng tiện ích web (thanh Edge) của Microsoft Edge.",
+      "risk": "Low",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "WebWidgetAllowed",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "edge-restore-session-off",
+      "category": "Background",
+      "name": "Edge opens new tab page on startup",
+      "nameVi": "Edge mở trang tab mới khi khởi động",
+      "description": "Microsoft Edge opens the new tab page instead of restoring the previous session, so old tabs do not reload at launch.",
+      "descriptionVi": "Microsoft Edge mở trang tab mới thay vì khôi phục phiên trước, để tab cũ không tải lại khi mở.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "RestoreOnStartup",
+          "value": 5,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "office-start-screen-off",
+      "category": "Background",
+      "name": "Disable Office start screen",
+      "nameVi": "Tắt màn hình bắt đầu của Office",
+      "description": "Office apps open a blank document instead of the start screen.",
+      "descriptionVi": "Ứng dụng Office mở tài liệu trống thay vì màn hình bắt đầu.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Office\\16.0\\Common\\General",
+          "name": "DisableBootToOfficeStart",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "office-animations-off",
+      "category": "Background",
+      "name": "Disable Office animations",
+      "nameVi": "Tắt hiệu ứng động của Office",
+      "description": "Disables animations in Microsoft Office apps for a snappier feel on weaker hardware.",
+      "descriptionVi": "Tắt hiệu ứng động trong ứng dụng Microsoft Office để cảm giác nhanh hơn trên phần cứng yếu.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced",
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Microsoft\\Office\\16.0\\Common\\Graphics",
+          "name": "DisableAnimations",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "defender-pua-protection-on",
+      "category": "System",
+      "name": "Enable Defender potentially-unwanted-app protection",
+      "nameVi": "Bật bảo vệ ứng dụng không mong muốn của Defender",
+      "description": "Microsoft Defender blocks potentially unwanted applications such as aggressive adware installers.",
+      "descriptionVi": "Microsoft Defender chặn ứng dụng có thể không mong muốn như trình cài đặt quảng cáo hung hăng.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+          "name": "PUAProtection",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "defender-scan-cpu-limit-50",
+      "category": "System",
+      "name": "Limit Defender scan CPU to 50%",
+      "nameVi": "Giới hạn CPU quét của Defender ở 50%",
+      "description": "Caps Microsoft Defender scheduled-scan CPU use at 50%, leaving more headroom for games and work. Scans may take longer.",
+      "descriptionVi": "Giới hạn mức dùng CPU của lần quét theo lịch của Microsoft Defender ở 50%, để lại nhiều tài nguyên hơn cho game và công việc. Quét có thể lâu hơn.",
+      "risk": "Medium",
+      "profiles": [
+        "Balanced",
+        "Gaming"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Scan",
+          "name": "AvgCPULoadFactor",
+          "value": 50,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "defender-cloud-block-level-high",
+      "category": "System",
+      "name": "Defender cloud block level: high",
+      "nameVi": "Mức chặn đám mây của Defender: cao",
+      "description": "Raises the Microsoft Defender cloud block level to high for stronger protection, with a higher chance of false positives.",
+      "descriptionVi": "Nâng mức chặn đám mây của Microsoft Defender lên cao để bảo vệ mạnh hơn, với khả năng báo nhầm cao hơn.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\MpEngine",
+          "name": "CloudBlockLevel",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "smartscreen-warn-on",
+      "category": "System",
+      "name": "Keep SmartScreen on (warn)",
+      "nameVi": "Giữ SmartScreen bật (cảnh báo)",
+      "description": "Keeps Windows SmartScreen in warn mode for unrecognized apps. Conflicts with the Dangerous SmartScreen-off tweak.",
+      "descriptionVi": "Giữ Windows SmartScreen ở chế độ cảnh báo với ứng dụng không nhận dạng được. Xung đột với tweak Nguy hiểm tắt SmartScreen.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [
+        "danger-smartscreen-off"
+      ],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "SmartScreenEnabled",
+          "value": "Warn",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "uac-secure-desktop-on",
+      "category": "System",
+      "name": "UAC prompts on secure desktop",
+      "nameVi": "Hộp thoại UAC trên màn hình bảo mật",
+      "description": "User Account Control prompts appear on the secure desktop, which other programs cannot interact with.",
+      "descriptionVi": "Hộp thoại Kiểm soát tài khoản người dùng xuất hiện trên màn hình bảo mật, nơi chương trình khác không thể tương tác.",
+      "risk": "Low",
+      "profiles": [
+        "Safe",
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "PromptOnSecureDesktop",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "powershell-script-block-logging-on",
+      "category": "System",
+      "name": "Enable PowerShell script block logging",
+      "nameVi": "Bật ghi nhật ký khối mã PowerShell",
+      "description": "Logs PowerShell script block content to the event log for auditing, at a small performance and disk cost.",
+      "descriptionVi": "Ghi nội dung khối mã PowerShell vào nhật ký sự kiện để kiểm tra, với chi phí hiệu năng và đĩa nhỏ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging",
+          "name": "EnableScriptBlockLogging",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "process-command-line-auditing-on",
+      "category": "System",
+      "name": "Audit process command lines",
+      "nameVi": "Kiểm tra dòng lệnh của tiến trình",
+      "description": "Includes command lines in process-creation audit events when auditing is enabled. Command lines can contain sensitive text.",
+      "descriptionVi": "Bao gồm dòng lệnh trong sự kiện kiểm tra tạo tiến trình khi kiểm tra được bật. Dòng lệnh có thể chứa nội dung nhạy cảm.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit",
+          "name": "ProcessCreationIncludeCmdLine_Enabled",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "crash-dump-kernel",
+      "category": "System",
+      "name": "Kernel memory crash dump",
+      "nameVi": "Kết xuất bộ nhớ nhân khi sự cố",
+      "description": "Writes a kernel memory dump on blue-screen crashes for driver debugging. Uses more disk than a small dump.",
+      "descriptionVi": "Ghi kết xuất bộ nhớ nhân khi màn hình xanh để gỡ lỗi trình điều khiển. Dùng nhiều đĩa hơn kết xuất nhỏ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "conflicts": [
+        "crash-dump-small",
+        "crash-dump-none"
+      ],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CrashControl",
+          "name": "CrashDumpEnabled",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "autologon-off",
+      "category": "Privacy",
+      "name": "Disable automatic sign-in",
+      "nameVi": "Tắt đăng nhập tự động",
+      "description": "Disables automatic sign-in so Windows always asks for credentials at the sign-in screen.",
+      "descriptionVi": "Tắt đăng nhập tự động để Windows luôn yêu cầu thông tin đăng nhập ở màn hình đăng nhập.",
+      "risk": "Low",
+      "profiles": [
+        "Balanced"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon",
+          "name": "AutoAdminLogon",
+          "value": "0",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "cached-logons-limit-2",
+      "category": "Privacy",
+      "name": "Limit cached domain logons to 2",
+      "nameVi": "Giới hạn đăng nhập miền đã lưu ở 2",
+      "description": "Keeps only 2 cached domain logons for offline sign-in, reducing credential exposure on lost laptops.",
+      "descriptionVi": "Chỉ giữ 2 đăng nhập miền đã lưu cho đăng nhập ngoại tuyến, giảm nguy cơ lộ thông tin đăng nhập trên máy tính xách tay bị mất.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon",
+          "name": "CachedLogonsCount",
+          "value": "2",
+          "valueType": "String"
+        }
+      ]
+    },
+    {
+      "id": "lock-screen-inactivity-lock-10min",
+      "category": "Privacy",
+      "name": "Lock after 10 minutes of inactivity",
+      "nameVi": "Khóa máy sau 10 phút không hoạt động",
+      "description": "Windows locks the session after 10 minutes without keyboard or mouse input.",
+      "descriptionVi": "Windows khóa phiên sau 10 phút không có thao tác bàn phím hoặc chuột.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "InactivityTimeoutSecs",
+          "value": 600,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "smb-encrypt-required",
+      "category": "Network",
+      "name": "Require SMB encryption for file sharing",
+      "nameVi": "Yêu cầu mã hóa SMB cho chia sẻ tệp",
+      "description": "This PC rejects unencrypted SMB file-sharing connections. Older devices that cannot encrypt SMB will not connect.",
+      "descriptionVi": "Máy này từ chối kết nối chia sẻ tệp SMB không mã hóa. Thiết bị cũ không mã hóa được SMB sẽ không kết nối được.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+          "name": "RejectUnencryptedAccess",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "firewall-log-size-large",
+      "category": "Network",
+      "name": "Enlarge firewall log size",
+      "nameVi": "Tăng kích thước nhật ký tường lửa",
+      "description": "Raises the Windows Firewall log size cap to 16 MB for the standard and public profiles. This only matters if firewall logging is enabled.",
+      "descriptionVi": "Nâng giới hạn kích thước nhật ký Tường lửa Windows lên 16 MB cho hồ sơ tiêu chuẩn và công cộng. Điều này chỉ có ý nghĩa nếu ghi nhật ký tường lửa được bật.",
+      "risk": "Low",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile",
+          "name": "LogFileSize",
+          "value": 16384,
+          "valueType": "DWord"
+        },
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile",
+          "name": "LogFileSize",
+          "value": 16384,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "disk-cleanup-temp-profile",
+      "category": "Disk",
+      "name": "Disk Cleanup profile: temporary files",
+      "nameVi": "Hồ sơ Dọn đĩa: tệp tạm",
+      "description": "Marks temporary files for Disk Cleanup profile 1 (cleanmgr /sagerun:1). Nothing is deleted until you run that profile.",
+      "descriptionVi": "Đánh dấu tệp tạm cho hồ sơ Dọn đĩa 1 (cleanmgr /sagerun:1). Không có gì bị xóa cho tới khi bạn chạy hồ sơ đó.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches\\Temporary Files",
+          "name": "StateFlags0001",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "disk-cleanup-thumbnail-profile",
+      "category": "Disk",
+      "name": "Disk Cleanup profile: thumbnail cache",
+      "nameVi": "Hồ sơ Dọn đĩa: bộ nhớ đệm hình thu nhỏ",
+      "description": "Marks the thumbnail cache for Disk Cleanup profile 1 (cleanmgr /sagerun:1). Thumbnails rebuild afterwards.",
+      "descriptionVi": "Đánh dấu bộ nhớ đệm hình thu nhỏ cho hồ sơ Dọn đĩa 1 (cleanmgr /sagerun:1). Hình thu nhỏ sẽ tạo lại sau đó.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches\\Thumbnail Cache",
+          "name": "StateFlags0001",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "disk-cleanup-update-profile",
+      "category": "Disk",
+      "name": "Disk Cleanup profile: Windows Update cleanup",
+      "nameVi": "Hồ sơ Dọn đĩa: dọn Windows Update",
+      "description": "Marks old Windows Update files for Disk Cleanup profile 1 (cleanmgr /sagerun:1). Removing them can prevent uninstalling those updates.",
+      "descriptionVi": "Đánh dấu tệp Windows Update cũ cho hồ sơ Dọn đĩa 1 (cleanmgr /sagerun:1). Xóa chúng có thể ngăn gỡ cài đặt các bản cập nhật đó.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches\\Windows Update Cleanup",
+          "name": "StateFlags0001",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "disk-cleanup-recycle-profile",
+      "category": "Disk",
+      "name": "Disk Cleanup profile: Recycle Bin",
+      "nameVi": "Hồ sơ Dọn đĩa: Thùng rác",
+      "description": "Marks the Recycle Bin for Disk Cleanup profile 1 (cleanmgr /sagerun:1). Nothing is deleted until you run that profile.",
+      "descriptionVi": "Đánh dấu Thùng rác cho hồ sơ Dọn đĩa 1 (cleanmgr /sagerun:1). Không có gì bị xóa cho tới khi bạn chạy hồ sơ đó.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches\\Recycle Bin",
+          "name": "StateFlags0001",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "disk-cleanup-delivery-profile",
+      "category": "Disk",
+      "name": "Disk Cleanup profile: Delivery Optimization files",
+      "nameVi": "Hồ sơ Dọn đĩa: tệp Delivery Optimization",
+      "description": "Marks Delivery Optimization files for Disk Cleanup profile 1 (cleanmgr /sagerun:1). Nothing is deleted until you run that profile.",
+      "descriptionVi": "Đánh dấu tệp Delivery Optimization cho hồ sơ Dọn đĩa 1 (cleanmgr /sagerun:1). Không có gì bị xóa cho tới khi bạn chạy hồ sơ đó.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches\\Delivery Optimization Files",
+          "name": "StateFlags0001",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "ntfs-memory-usage-large",
+      "category": "Disk",
+      "name": "NTFS memory usage: large",
+      "nameVi": "Mức dùng bộ nhớ NTFS: lớn",
+      "description": "Lets NTFS use more paged-pool memory for file-system metadata, which can help many-small-file workloads at the cost of memory.",
+      "descriptionVi": "Cho phép NTFS dùng nhiều bộ nhớ paged-pool hơn cho siêu dữ liệu hệ thống tệp, có thể giúp khối lượng nhiều tệp nhỏ với chi phí bộ nhớ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": true,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsMemoryUsage",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      ]
+    },
+    {
+      "id": "svc-data-usage",
+      "category": "Services",
+      "name": "Disable Data Usage service",
+      "nameVi": "Tắt dịch vụ Sử dụng dữ liệu",
+      "description": "Stops per-network data-usage accounting. Data usage statistics in Settings will stop updating.",
+      "descriptionVi": "Dừng thống kê sử dụng dữ liệu theo mạng. Số liệu sử dụng dữ liệu trong Cài đặt sẽ ngừng cập nhật.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "DusmSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-inventory",
+      "category": "Services",
+      "name": "Disable Inventory and Compatibility service",
+      "nameVi": "Tắt dịch vụ Kiểm kê và Tương thích",
+      "description": "Stops the app inventory and compatibility assessment service.",
+      "descriptionVi": "Dừng dịch vụ kiểm kê ứng dụng và đánh giá tương thích.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "InventorySvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-perception-simulation",
+      "category": "Services",
+      "name": "Disable Perception Simulation service",
+      "nameVi": "Tắt dịch vụ Mô phỏng nhận thức",
+      "description": "Stops the mixed-reality perception simulation service, unused without a headset.",
+      "descriptionVi": "Dừng dịch vụ mô phỏng nhận thức thực tế hỗn hợp, không dùng khi không có kính thực tế ảo.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "PerceptionSimulation",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-embedded-mode",
+      "category": "Services",
+      "name": "Disable Embedded Mode service",
+      "nameVi": "Tắt dịch vụ Chế độ nhúng",
+      "description": "Stops the Embedded Mode service used by kiosk and embedded scenarios.",
+      "descriptionVi": "Dừng dịch vụ Chế độ nhúng dùng cho ki-ốt và kịch bản nhúng.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "EmbeddedMode",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-enterprise-app-management",
+      "category": "Services",
+      "name": "Disable Enterprise App Management service",
+      "nameVi": "Tắt dịch vụ Quản lý ứng dụng doanh nghiệp",
+      "description": "Stops enterprise app management, unused on personal PCs not managed by an organization.",
+      "descriptionVi": "Dừng quản lý ứng dụng doanh nghiệp, không dùng trên máy cá nhân không do tổ chức quản lý.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "EntAppSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-language-experience",
+      "category": "Services",
+      "name": "Disable Language Experience service",
+      "nameVi": "Tắt dịch vụ Trải nghiệm ngôn ngữ",
+      "description": "Stops the Language Experience service. Language packs already installed keep working.",
+      "descriptionVi": "Dừng dịch vụ Trải nghiệm ngôn ngữ. Gói ngôn ngữ đã cài vẫn hoạt động.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "LxpSvc",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-spectrum",
+      "category": "Services",
+      "name": "Disable Spectrum perception service",
+      "nameVi": "Tắt dịch vụ nhận thức Spectrum",
+      "description": "Stops the Spectrum perception service used by Windows Mixed Reality.",
+      "descriptionVi": "Dừng dịch vụ nhận thức Spectrum dùng bởi Windows Mixed Reality.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "Spectrum",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "svc-diagnostic-hosts",
+      "category": "Services",
+      "name": "Disable Diagnostic Service Hosts",
+      "nameVi": "Tắt máy chủ dịch vụ chẩn đoán",
+      "description": "Stops the Diagnostic Service Host and Diagnostic System Host services used by Windows diagnostics scenarios.",
+      "descriptionVi": "Dừng các dịch vụ Máy chủ dịch vụ chẩn đoán và Máy chủ hệ thống chẩn đoán dùng trong kịch bản chẩn đoán của Windows.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "service",
+          "name": "WdiServiceHost",
+          "startupType": "Disabled"
+        },
+        {
+          "type": "service",
+          "name": "WdiSystemHost",
+          "startupType": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-appraiser-exp-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ Appraiser Exp",
+      "nameVi": "Tắt tác vụ Appraiser Exp",
+      "description": "Disables the compatibility appraiser experiment task that inventories apps for upgrade readiness.",
+      "descriptionVi": "Tắt tác vụ thử nghiệm đánh giá tương thích kiểm kê ứng dụng cho mức sẵn sàng nâng cấp.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Application Experience\\\\",
+          "taskName": "Microsoft Compatibility Appraiser Exp",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-install-service-wake-scan-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ đánh thức quét cập nhật ứng dụng",
+      "nameVi": "Tắt tác vụ đánh thức quét cập nhật ứng dụng",
+      "description": "Stops the Store install service from waking to scan for app updates.",
+      "descriptionVi": "Ngăn dịch vụ cài đặt Store đánh thức để quét cập nhật ứng dụng.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\InstallService\\\\",
+          "taskName": "WakeUpAndScanForUpdates",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-language-installation-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ cài đặt thành phần ngôn ngữ",
+      "nameVi": "Tắt tác vụ cài đặt thành phần ngôn ngữ",
+      "description": "Disables the scheduled language components installation task.",
+      "descriptionVi": "Tắt tác vụ hẹn giờ cài đặt thành phần ngôn ngữ.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\LanguageComponentsInstaller\\\\",
+          "taskName": "Installation",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-memory-diagnostic-full-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ chẩn đoán bộ nhớ đầy đủ",
+      "nameVi": "Tắt tác vụ chẩn đoán bộ nhớ đầy đủ",
+      "description": "Disables the scheduled full memory diagnostic task. Manual memory diagnostics still work.",
+      "descriptionVi": "Tắt tác vụ hẹn giờ chẩn đoán bộ nhớ đầy đủ. Chẩn đoán bộ nhớ thủ công vẫn hoạt động.",
+      "risk": "Medium",
+      "profiles": [],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\MemoryDiagnostic\\\\",
+          "taskName": "RunFullMemoryDiagnostic",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-mobile-broadband-parser-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ phân tích siêu dữ liệu băng thông di động",
+      "nameVi": "Tắt tác vụ phân tích siêu dữ liệu băng thông di động",
+      "description": "Disables the mobile broadband account metadata parser task, unused without cellular hardware.",
+      "descriptionVi": "Tắt tác vụ phân tích siêu dữ liệu tài khoản băng thông di động, không dùng khi không có phần cứng di động.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Mobile Broadband Accounts\\\\",
+          "taskName": "MNO Metadata Parser",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-pi-sqm-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ SQM của PI",
+      "nameVi": "Tắt tác vụ SQM của PI",
+      "description": "Disables the Platform Integrity SQM telemetry task.",
+      "descriptionVi": "Tắt tác vụ đo từ xa SQM của tính toàn vẹn nền tảng.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\PI\\\\",
+          "taskName": "Sqm-Tasks",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-printer-cleanup-off",
+      "category": "Scheduled tasks",
+      "name": "Tắt tác vụ dọn máy in",
+      "nameVi": "Tắt tác vụ dọn máy in",
+      "description": "Disables the scheduled printer cleanup task that removes unused printer drivers.",
+      "descriptionVi": "Tắt tác vụ hẹn giờ dọn máy in loại bỏ trình điều khiển máy in không dùng.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Printing\\\\",
+          "taskName": "PrinterCleanupTask",
+          "state": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "task-offline-files-sync-off",
+      "category": "Scheduled tasks",
+      "name": "Disable Offline Files sync tasks",
+      "nameVi": "Tắt tác vụ đồng bộ Tệp ngoại tuyến",
+      "description": "Disables the Offline Files background and logon synchronization tasks. Offline Files will not sync automatically.",
+      "descriptionVi": "Tắt tác vụ đồng bộ nền và khi đăng nhập của Tệp ngoại tuyến. Tệp ngoại tuyến sẽ không tự đồng bộ.",
+      "risk": "Medium",
+      "profiles": [
+        "Lightweight"
+      ],
+      "requiresReboot": false,
+      "reversible": true,
+      "conflicts": [],
+      "actions": [
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Offline Files\\\\",
+          "taskName": "Background Synchronization",
+          "state": "Disabled"
+        },
+        {
+          "type": "scheduledTask",
+          "taskPath": "\\Microsoft\\Windows\\Offline Files\\\\",
+          "taskName": "Logon Synchronization",
+          "state": "Disabled"
         }
       ]
     }

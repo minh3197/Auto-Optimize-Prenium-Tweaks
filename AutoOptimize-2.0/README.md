@@ -17,7 +17,7 @@
 Windows 11, with a graphical interface, reversible changes, and safety
 guardrails first.
 
-Auto Optimize applies **697 tweaks** from a declarative catalog
+Auto Optimize applies **761 tweaks** (local catalog; see the unreleased overnight batch below) from a declarative catalog
 (`src/tweaks.json`): Game Mode and input latency, power plans, visual
 effects, Explorer/shell cleanup, advertising and suggestion toggles,
 privacy and telemetry controls, Edge background features, individually
@@ -68,14 +68,40 @@ No installer is required; the tool runs from the folder you extracted it to.
      (✓ Applied / ◐ Partial), the risk filter (🟢/🟡/🔴) combines with
      search, conflicting tweaks are flagged with ⚔ and cannot be applied
      together, and the **🌐 VI** button switches the interface to
-     100% Vietnamese — including all 697 tweak names/descriptions, categories, dialogs and main console logs; switch back for 100% English.
+     100% Vietnamese — including all 761 tweak names/descriptions, categories, dialogs and main console logs; switch back for 100% English.
    - Optional maintenance tasks (SFC / DISM) are separate, explicit actions
      and are never run as part of applying a profile.
+
+## 🌙 Local overnight batch (unreleased, not pushed)
+
+> 🇻🇳 **Tóm tắt:** batch đêm local có **761 tweak** (thêm 64 tweak mới,
+> 761/761 có bản dịch tiếng Việt), thêm **Điểm sức khỏe** (chỉ đọc, chỉ số
+> tham khảo) và **Dọn bộ nhớ đệm** (xem trước dung lượng, miễn trừ trách
+> nhiệm và xác nhận trước khi xóa, chỉ cache của người dùng). Batch này
+> **chưa được đẩy lên GitHub** và vẫn cần kiểm tra trên Windows thật;
+> bản 2.1.0.1 với 697 tweak là bản đã có trên nhánh
+> `upgrade/auto-optimize-2.0`.
+
+- 🔥 Catalog: **761 tweaks** (+64 quality batch, no version bump):
+  Safe 24 · Balanced 162 · Gaming 72 · Lightweight 411 · manual-only 238;
+  Dangerous (Advanced) still 64, locked at the bottom of Tweaks;
+  53 conflict pairs; 100% English / 100% Vietnamese (761/761 translated)
+- ❤️ **Health score** — read-only 0–100 reference indicator with an
+  explainable deduction list (system-drive free space, free RAM, startup
+  apps, Restore Point freshness, drive health/wear/temperature, uptime,
+  measured caches, pending reboot); not a benchmark, no FPS promise
+- 🧹 **Cache cleanup** — size preview first, then disclaimer and
+  confirmation; deletes only user temp/crash dumps older than 7 days,
+  the DirectX shader cache and thumbnail/icon cache files. Locked files
+  are skipped; system caches (Windows Update, Delivery Optimization,
+  minidumps) are reported but never deleted here
+- ⌨️ CLI: `-HealthScore` and `-CacheCleanupPreview` (preview only;
+  deletion happens from the GUI after confirmation)
 
 ## ✨ What's new in 2.1.0.1
 
 > 🇻🇳 **Tóm tắt:** bản 2.1.0.1 có **697 tweak**, giao diện tím kính mờ
-> phong cách Liquid Glass, mục Dangerous nằm cuối Tweaks và bị khóa, cảnh báo
+> phong cách Sparkle, mục Dangerous nằm cuối Tweaks và bị khóa, cảnh báo
 > miễn trừ trách nhiệm khi bấm Apply, thêm Smart Scan, Focus Session,
 > Storage health, RAM analyzer, Ping test, System audit và Cache report.
 
@@ -120,6 +146,8 @@ No installer is required; the tool runs from the folder you extracted it to.
 - 📶 **Ping test** — gateway, Cloudflare and Google ping/jitter/loss
 - 🧹 **Cache report** — temp, Windows Update, thumbnail/icon, crash-dump
   and GPU shader cache sizes; deletes nothing
+- ❤️ **Health score** and 🧹 **Cache cleanup** — see the local overnight
+  batch above (unreleased)
 
 ### 🧰 Also included from 2.1
 
@@ -129,7 +157,8 @@ No installer is required; the tool runs from the folder you extracted it to.
   test, ⏪ Restore Point manager, 🔄 update checker (notify-only)
 - ⌨️ **CLI mode** — `src/AutoOptimize.CLI.ps1 -Profile Gaming -Preview`,
   `-Apply`, `-TweakIds`, `-ImportSelection`, `-ExportSelection`,
-  `-ListState`, `-Benchmark`, `-CheckUpdate`. Dangerous tweaks need
+  `-ListState`, `-Benchmark`, `-CheckUpdate`, `-HealthScore`,
+  `-CacheCleanupPreview`. Dangerous tweaks need
   `-IUnderstandDangerous` and always require a verified restore point
 
 ## 🎛️ Profiles
@@ -140,10 +169,10 @@ selection before anything is applied.
 
 | Profile | Intent |
 | --- | --- |
-| 🛡️ **Safe** (22 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
-| ⚖️ **Balanced** (148 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
-| 🎮 **Gaming** (69 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate Performance power plan, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
-| 🪶 **Lightweight** (389 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
+| 🛡️ **Safe** (24 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
+| ⚖️ **Balanced** (162 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
+| 🎮 **Gaming** (72 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate Performance power plan, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
+| 🪶 **Lightweight** (411 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
 
 Individual categories available across profiles include:
 
@@ -286,4 +315,6 @@ this note and the audit document with it so the provenance stays clear.
 
 ---
 
-
+*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.1.0 là bản viết lại
+clean-room, ưu tiên an toàn (restore point bắt buộc, xem trước, hoàn tác)
+và không hứa hẹn tăng FPS.*

@@ -247,7 +247,8 @@ Describe '2.1.0.1 feature surface (static text checks)' {
                 'Get-AOBenchmarkSnapshot','Save-AOBenchmarkSnapshot',
                 'Get-AOStartupApps','Set-AOStartupAppEnabled',
                 'Test-AODnsLatency','Set-AODnsServer','Reset-AODnsServer',
-                'Get-AORestorePoints','Test-AOUpdate') {
+                'Get-AORestorePoints','Test-AOUpdate','Get-AOHealthScore',
+                'Get-AOCacheCleanupPreview','Invoke-AOCacheCleanup') {
             $engine | Should -Match "function $name"
             ($engine -split 'Export-ModuleMember')[-1] | Should -Match $name
         }
@@ -257,7 +258,8 @@ Describe '2.1.0.1 feature surface (static text checks)' {
         $gui = Get-Content -LiteralPath $script:GuiPath -Raw
         foreach ($control in 'RiskFilter','RefreshStateButton','ExportButton',
                 'ImportButton','BenchmarkButton','StartupButton','DnsButton',
-                'RestorePointsButton','UpdateButton','LanguageButton') {
+                'RestorePointsButton','UpdateButton','LanguageButton',
+                'HealthButton','CacheCleanupButton') {
             $gui | Should -Match $control
         }
     }

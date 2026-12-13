@@ -595,7 +595,8 @@ def validate_feature_surface(reporter):
         "Import-AOSelection", "Get-AOBenchmarkSnapshot",
         "Save-AOBenchmarkSnapshot", "Get-AOStartupApps",
         "Set-AOStartupAppEnabled", "Test-AODnsLatency", "Set-AODnsServer",
-        "Reset-AODnsServer", "Get-AORestorePoints", "Test-AOUpdate",
+        "Reset-AODnsServer", "Get-AORestorePoints", "Test-AOUpdate", "Get-AOHealthScore",
+        "Get-AOCacheCleanupPreview", "Invoke-AOCacheCleanup",
     ):
         if ("function %s" % name) not in engine:
             reporter.error("engine is missing function %s" % name)
@@ -605,6 +606,7 @@ def validate_feature_surface(reporter):
         "RiskFilter", "RefreshStateButton", "ExportButton", "ImportButton",
         "BenchmarkButton", "StartupButton", "DnsButton",
         "RestorePointsButton", "UpdateButton", "LanguageButton",
+        "HealthButton", "CacheCleanupButton",
     ):
         if control not in gui:
             reporter.error("GUI is missing control %s" % control)

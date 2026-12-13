@@ -1646,6 +1646,184 @@ function Get-AOStorageHealth {
     return $lines.ToArray()
 }
 
+# --------------------------------------------------------------- health score
+
+function Get-AOHealthScore {
+    <# Read-only reference indicator (0-100), clearly not a benchmark.
+       Starts at 100 and deducts for concrete, explainable problems:
+       nearly-full system drive, low free RAM, many startup apps, no or
+       stale Restore Point, unhealthy/worn/hot drive, very long uptime,
+       large measured caches and a pending reboot. Changes nothing. #>
+    $score = 100
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $deductions = [System.Collections.Generic.List[object]]::new()
+    $deduct = {
+        param([int]$Points, [string]$English, [string]$Vietnamese)
+        $script:__aoHealthScore -= $Points
+        $lines.Add((AOText "➖ -$Points $English" "➖ -$Points $Vietnamese"))
+        $deductions.Add([pscustomobject]@{ Points = $Points; Reason = (AOText $English $Vietnamese) })
+    }
+    $script:__aoHealthScore = 100
+    try {
+        $info = Get-AOSystemInfo
+        if ($info.DiskTotalGB -gt 0) {
+            $freePct = [math]::Round(100 * $info.DiskFreeGB / $info.DiskTotalGB)
+            if ($freePct -lt 10) { & $deduct 25 "system drive only $freePct% free ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB); a nearly-full system drive slows Windows and games." "ổ hệ thống chỉ trống $freePct% ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB); ổ hệ thống gần đầy làm chậm Windows và game." }
+            elseif ($freePct -lt 15) { & $deduct 15 "system drive $freePct% free ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB); free space is getting tight." "ổ hệ thống trống $freePct% ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB); dung lượng trống đang ít dần." }
+            elseif ($freePct -lt 25) { & $deduct 8 "system drive $freePct% free ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB)." "ổ hệ thống trống $freePct% ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB)." }
+            else { $lines.Add((AOText "✅ System drive $freePct% free ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB)." "✅ Ổ hệ thống trống $freePct% ($($info.DiskFreeGB)/$($info.DiskTotalGB) GB).")) }
+        }
+        if ($info.RAMTotalGB -gt 0) {
+            $ramFreePct = [math]::Round(100 * $info.RAMFreeGB / $info.RAMTotalGB)
+            if ($ramFreePct -lt 10) { & $deduct 15 "only $ramFreePct% RAM free ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB) right now." "hiện chỉ trống $ramFreePct% RAM ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB)." }
+            elseif ($ramFreePct -lt 20) { & $deduct 8 "$ramFreePct% RAM free ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB) right now." "hiện trống $ramFreePct% RAM ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB)." }
+            else { $lines.Add((AOText "✅ RAM $ramFreePct% free ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB) right now." "✅ Hiện trống $ramFreePct% RAM ($($info.RAMFreeGB)/$($info.RAMTotalGB) GB).")) }
+        }
+    } catch { $lines.Add((AOText "ℹ️ System information could not be read: $($_.Exception.Message)" "ℹ️ Không đọc được thông tin hệ thống: $($_.Exception.Message)")) }
+    try {
+        $startupEnabled = @(Get-AOStartupApps | Where-Object { $_.Enabled }).Count
+        if ($startupEnabled -gt 15) { & $deduct 12 "$startupEnabled startup apps enabled; sign-in and idle RAM suffer." "có $startupEnabled ứng dụng khởi động đang bật; đăng nhập và RAM lúc rảnh bị ảnh hưởng." }
+        elseif ($startupEnabled -gt 10) { & $deduct 8 "$startupEnabled startup apps enabled." "có $startupEnabled ứng dụng khởi động đang bật." }
+        elseif ($startupEnabled -gt 5) { & $deduct 4 "$startupEnabled startup apps enabled." "có $startupEnabled ứng dụng khởi động đang bật." }
+        else { $lines.Add((AOText "✅ $startupEnabled startup app(s) enabled." "✅ Có $startupEnabled ứng dụng khởi động đang bật.")) }
+    } catch { }
+    try {
+        $restorePoints = @(Get-AORestorePoints)
+        if ($restorePoints.Count -eq 0) { & $deduct 15 'no System Restore Point exists; create one before tweaking.' 'chưa có điểm khôi phục hệ thống nào; hãy tạo một điểm trước khi tinh chỉnh.' }
+        else {
+            $latest = $restorePoints[0].CreationTime
+            $ageDays = $null
+            if ($latest -is [datetime]) { $ageDays = [math]::Floor(((Get-Date) - $latest).TotalDays) }
+            if ($null -ne $ageDays -and $ageDays -gt 30) { & $deduct 8 "newest Restore Point is $ageDays day(s) old." "điểm khôi phục mới nhất đã $ageDays ngày tuổi." }
+            elseif ($null -ne $ageDays -and $ageDays -gt 14) { & $deduct 4 "newest Restore Point is $ageDays day(s) old." "điểm khôi phục mới nhất đã $ageDays ngày tuổi." }
+            else { $lines.Add((AOText "✅ $($restorePoints.Count) Restore Point(s) available." "✅ Có $($restorePoints.Count) điểm khôi phục.")) }
+        }
+    } catch { }
+    try {
+        $unhealthy = $false; $worn = $false; $hot = $false
+        foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
+            if ([string]$disk.HealthStatus -ne 'Healthy') { $unhealthy = $true }
+            try {
+                $counter = $disk | Get-StorageReliabilityCounter -ErrorAction Stop
+                if ($null -ne $counter.Wear -and $counter.Wear -gt 80) { $worn = $true }
+                if ($null -ne $counter.Temperature -and $counter.Temperature -gt 60) { $hot = $true }
+            } catch { }
+        }
+        if ($unhealthy) { & $deduct 25 'a physical drive does not report Healthy; back up important data now.' 'một ổ đĩa vật lý không báo trạng thái Tốt; hãy sao lưu dữ liệu quan trọng ngay.' }
+        if ($worn) { & $deduct 10 'SSD wear level is over 80% used.' 'mức mòn SSD đã dùng hơn 80%.' }
+        if ($hot) { & $deduct 8 'a drive is hotter than 60 °C.' 'một ổ đĩa nóng hơn 60 °C.' }
+        if (-not $unhealthy -and -not $worn -and -not $hot) { $lines.Add((AOText '✅ Physical drive health looks OK.' '✅ Sức khỏe ổ đĩa vật lý trông ổn.')) }
+    } catch { }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        if ($os.LastBootUpTime) {
+            $uptimeDays = [math]::Floor(((Get-Date) - $os.LastBootUpTime).TotalDays)
+            if ($uptimeDays -gt 14) { & $deduct 5 "uptime is $uptimeDays day(s); a restart clears pending updates and stale state." "thời gian hoạt động là $uptimeDays ngày; khởi động lại sẽ xử lý cập nhật đang chờ và trạng thái cũ." }
+            elseif ($uptimeDays -gt 7) { & $deduct 3 "uptime is $uptimeDays day(s)." "thời gian hoạt động là $uptimeDays ngày." }
+        }
+    } catch { }
+    try {
+        $cacheMb = 0
+        foreach ($item in @(Get-AOCacheReport)) { if ($null -ne $item.SizeMB) { $cacheMb += $item.SizeMB } }
+        $cacheMb = [math]::Round($cacheMb, 1)
+        if ($cacheMb -gt 10240) { & $deduct 8 "measured caches total $cacheMb MB; see Cache report / Cache cleanup." "tổng bộ nhớ đệm đo được là $cacheMb MB; xem Báo cáo bộ nhớ đệm / Dọn bộ nhớ đệm." }
+        elseif ($cacheMb -gt 2048) { & $deduct 4 "measured caches total $cacheMb MB." "tổng bộ nhớ đệm đo được là $cacheMb MB." }
+        else { $lines.Add((AOText "✅ Measured caches total $cacheMb MB." "✅ Tổng bộ nhớ đệm đo được là $cacheMb MB.")) }
+    } catch { }
+    try {
+        $pendingReboot = (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+            (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        if ($pendingReboot) { & $deduct 5 'a reboot is pending (Windows Update / component servicing).' 'đang chờ khởi động lại (Windows Update / dịch vụ thành phần).' }
+    } catch { }
+    $score = [math]::Max(0, [math]::Min(100, $script:__aoHealthScore))
+    Remove-Variable -Name __aoHealthScore -Scope Script -ErrorAction SilentlyContinue
+    $grade = if ($score -ge 85) { AOText 'good' 'tốt' }
+             elseif ($score -ge 70) { AOText 'fair' 'khá' }
+             elseif ($score -ge 50) { AOText 'needs attention' 'cần chú ý' }
+             else { AOText 'poor' 'kém' }
+    $lines.Add((AOText "❤️ Health score: $score/100 ($grade). Reference indicator only — not a benchmark and not an FPS promise." "❤️ Điểm sức khỏe: $score/100 ($grade). Chỉ là chỉ số tham khảo — không phải đo hiệu năng và không hứa hẹn FPS."))
+    [pscustomobject]@{ Score = $score; Grade = $grade; Lines = $lines.ToArray(); Deductions = $deductions.ToArray() }
+}
+
+# --------------------------------------------------------------- cache cleanup
+
+function Get-AOCacheCleanupTargets {
+    <# Allowlist of user-scoped caches only. System caches (Windows
+       Update, Delivery Optimization, minidumps) are reported by
+       Get-AOCacheReport but never deleted here. #>
+    @(
+        @{ Key = 'userTemp';    Label = '🗑️ User temp files older than 7 days'; LabelVi = '🗑️ Tệp tạm của người dùng cũ hơn 7 ngày'; Path = $env:TEMP; Filter = '*'; OlderThanDays = 7 }
+        @{ Key = 'crashDumps';  Label = '💥 App crash dumps older than 7 days'; LabelVi = '💥 Tệp kết xuất sự cố ứng dụng cũ hơn 7 ngày'; Path = "$env:LOCALAPPDATA\CrashDumps"; Filter = '*'; OlderThanDays = 7 }
+        @{ Key = 'directXShader'; Label = '🎮 DirectX shader cache (rebuilds; first-run stutter possible)'; LabelVi = '🎮 Bộ nhớ đệm shader DirectX (sẽ tạo lại; có thể giật lần chạy đầu)'; Path = "$env:LOCALAPPDATA\D3DSCache"; Filter = '*'; OlderThanDays = 0 }
+        @{ Key = 'thumbnailIcon'; Label = '🖼️ Thumbnail/icon cache files (locked files are skipped)'; LabelVi = '🖼️ Tệp bộ nhớ đệm hình thu nhỏ/biểu tượng (tệp đang khóa sẽ bị bỏ qua)'; Path = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"; Filter = '*cache*.db'; OlderThanDays = 0 }
+    )
+}
+
+function Get-AOCacheCleanupFiles {
+    param([Parameter(Mandatory)]$Target)
+    if (-not $Target.Path -or -not (Test-Path -LiteralPath $Target.Path)) { return @() }
+    $cutoff = (Get-Date).AddDays(-[int]$Target.OlderThanDays)
+    $root = [System.IO.Path]::GetFullPath($Target.Path).TrimEnd('\')
+    @(Get-ChildItem -LiteralPath $Target.Path -Filter $Target.Filter -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.LastWriteTime -lt $cutoff -and
+            -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
+            [System.IO.Path]::GetFullPath($_.FullName).StartsWith($root + '\', [System.StringComparison]::OrdinalIgnoreCase)
+        })
+}
+
+function Get-AOCacheCleanupPreview {
+    <# Read-only size preview for Invoke-AOCacheCleanup. Deletes nothing. #>
+    $results = foreach ($target in @(Get-AOCacheCleanupTargets)) {
+        $files = @(Get-AOCacheCleanupFiles -Target $target)
+        $size = ($files | Measure-Object Length -Sum).Sum
+        if ($null -eq $size) { $size = 0 }
+        [pscustomobject]@{
+            Key = $target.Key
+            Label = $(if ($script:Language -eq 'VI') { $target.LabelVi } else { $target.Label })
+            Path = $target.Path
+            FileCount = $files.Count
+            SizeMB = [math]::Round($size / 1MB, 1)
+        }
+    }
+    return $results
+}
+
+function Invoke-AOCacheCleanup {
+    <# Deletes only the allowlisted user-scoped cache files from
+       Get-AOCacheCleanupPreview. Requires -Confirmed (the GUI shows the
+       size preview, the liability disclaimer and a confirmation dialog
+       first). Locked files are skipped and counted, never forced.
+       Directories themselves are never removed. #>
+    param([switch]$Confirmed, [scriptblock]$OnLog)
+    if (-not $Confirmed) {
+        throw (AOText 'Cache cleanup requires explicit confirmation after the size preview.' 'Dọn bộ nhớ đệm cần xác nhận rõ ràng sau khi xem trước dung lượng.')
+    }
+    $deleted = 0; $skipped = 0; $freedBytes = 0
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($target in @(Get-AOCacheCleanupTargets)) {
+        $label = if ($script:Language -eq 'VI') { $target.LabelVi } else { $target.Label }
+        $targetDeleted = 0; $targetSkipped = 0; $targetBytes = 0
+        foreach ($file in @(Get-AOCacheCleanupFiles -Target $target)) {
+            try {
+                $length = $file.Length
+                Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Stop
+                $targetDeleted++; $targetBytes += $length
+            } catch { $targetSkipped++ }
+        }
+        $deleted += $targetDeleted; $skipped += $targetSkipped; $freedBytes += $targetBytes
+        $line = AOText "🧹 $label — deleted $targetDeleted file(s), skipped $targetSkipped locked/unavailable, freed $([math]::Round($targetBytes / 1MB, 1)) MB." "🧹 $label — đã xóa $targetDeleted tệp, bỏ qua $targetSkipped tệp đang khóa/không dùng được, giải phóng $([math]::Round($targetBytes / 1MB, 1)) MB."
+        $lines.Add($line)
+        Write-AOLog $line -OnLog $OnLog
+    }
+    $freedMb = [math]::Round($freedBytes / 1MB, 1)
+    $summary = AOText "🧹 Cache cleanup finished: deleted $deleted file(s), skipped $skipped, freed $freedMb MB. Shader/thumbnail caches rebuild automatically." "🧹 Dọn bộ nhớ đệm xong: đã xóa $deleted tệp, bỏ qua $skipped, giải phóng $freedMb MB. Bộ nhớ đệm shader/hình thu nhỏ sẽ tự tạo lại."
+    $lines.Add($summary)
+    Write-AOLog $summary -Level Success -OnLog $OnLog
+    [pscustomobject]@{ DeletedCount = $deleted; SkippedCount = $skipped; FreedMB = $freedMb; Lines = $lines.ToArray() }
+}
+
+
 Export-ModuleMember -Function @(
     'Test-AOAdmin','Set-AOEngineLanguage','Get-AOEngineLanguage','Get-AOSystemInfo','Get-AOCatalog','Get-AOTweaksForProfile',
     'Get-AOTweakPreview','New-AORestorePoint','Get-AOLatestRestorePoint',
@@ -1656,5 +1834,6 @@ Export-ModuleMember -Function @(
     'Get-AOStartupApps','Set-AOStartupAppEnabled','Get-AOActiveNetworkAdapters',
     'Test-AODnsLatency','Set-AODnsServer','Reset-AODnsServer',
     'Get-AORestorePoints','Test-AOUpdate','Get-AOSystemAudit','Get-AOTopMemoryProcesses','Test-AOPing',
-    'Get-AOCacheReport','Get-AOSmartScan','Get-AOFocusSessionState','Start-AOFocusSession','Stop-AOFocusSession','Get-AOStorageHealth'
+    'Get-AOCacheReport','Get-AOSmartScan','Get-AOFocusSessionState','Start-AOFocusSession','Stop-AOFocusSession','Get-AOStorageHealth',
+    'Get-AOHealthScore','Get-AOCacheCleanupPreview','Invoke-AOCacheCleanup'
 )

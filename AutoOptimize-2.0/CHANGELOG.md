@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.1.0.1] - Unreleased
 
+### Local overnight batch (unreleased, not pushed; version stays 2.1.0.1)
+
+- **Catalog expansion to 761 tweaks** (+64 quality batch): Game DVR
+  capture, input/accessibility, Explorer/Shell, Edge/Office background
+  and security policies, Defender PUA/scan-CPU/cloud-block controls,
+  SmartScreen/UAC hardening, PowerShell/process auditing, Disk Cleanup
+  profile flags, 8 more services and 8 scheduled tasks. Every new tweak
+  ships with English and Vietnamese name/description (761/761
+  translated, 0 missing). Profiles: Safe 24, Balanced 162, Gaming 72,
+  Lightweight 411; 238 tweaks are manual-only; Dangerous stays 64;
+  53 conflict pairs. Prepared locally; not pushed to GitHub and not yet
+  tested on real Windows.
+- **Health score** (`Get-AOHealthScore`): read-only 0-100 reference
+  indicator with explainable deductions; clearly labelled as not a
+  benchmark. GUI button and CLI `-HealthScore`.
+- **Cache cleanup** (`Get-AOCacheCleanupPreview` /
+  `Invoke-AOCacheCleanup`): size preview, liability disclaimer and
+  confirmation before deleting only user-scoped caches (user
+  temp/crash dumps older than 7 days, DirectX shader cache,
+  thumbnail/icon cache files); locked files are skipped and system
+  caches are never deleted. GUI button and CLI
+  `-CacheCleanupPreview` (preview only).
+
 - Language modes are now 100% English and 100% Vietnamese: sidebar, pills, profiles, search, cards, categories, dialogs, main console logs, and Vietnamese `nameVi`/`descriptionVi` for all 697 tweaks (Dangerous descriptions start with `CẢNH BÁO:`).
 
 - 697 tweaks, Focus Session, Storage health.

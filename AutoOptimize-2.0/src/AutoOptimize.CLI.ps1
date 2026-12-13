@@ -31,7 +31,9 @@ param(
     [string]$ImportSelection,
     [switch]$ListState,
     [switch]$Benchmark,
-    [switch]$CheckUpdate
+    [switch]$CheckUpdate,
+    [switch]$HealthScore,
+    [switch]$CacheCleanupPreview
 )
 
 Set-StrictMode -Version Latest
@@ -48,6 +50,24 @@ if ($CheckUpdate) {
     $update = Test-AOUpdate
     Write-Host $update.Message
     if ($update.ReleaseUrl) { Write-Host "Release: $($update.ReleaseUrl)" }
+    if (-not $Profile -and -not $TweakIds -and -not $ImportSelection -and
+        -not $Benchmark -and -not $ListState) { return }
+}
+
+if ($HealthScore) {
+    $health = Get-AOHealthScore
+    foreach ($line in @($health.Lines)) { Write-Host $line }
+    if (-not $Profile -and -not $TweakIds -and -not $ImportSelection -and
+        -not $Benchmark -and -not $ListState -and -not $CacheCleanupPreview) { return }
+}
+
+if ($CacheCleanupPreview) {
+    $totalFiles = 0; $totalMb = 0
+    foreach ($item in @(Get-AOCacheCleanupPreview)) {
+        $totalFiles += $item.FileCount; $totalMb += $item.SizeMB
+        Write-Host ("{0}: {1} file(s), {2} MB" -f $item.Label, $item.FileCount, $item.SizeMB)
+    }
+    Write-Host ("Cache cleanup preview total: {0} file(s), {1} MB. Preview only; delete from the GUI Cache cleanup button after confirmation." -f $totalFiles, [math]::Round($totalMb, 1))
     if (-not $Profile -and -not $TweakIds -and -not $ImportSelection -and
         -not $Benchmark -and -not $ListState) { return }
 }

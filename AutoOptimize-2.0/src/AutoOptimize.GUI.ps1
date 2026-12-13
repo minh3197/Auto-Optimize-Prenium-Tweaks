@@ -458,8 +458,10 @@ $xaml = @"
         <Button x:Name="PingButton" Content="📶 Ping test"/>
         <Button x:Name="SmartScanButton" Content="🧠 Smart Scan"/>
         <Button x:Name="CacheButton" Content="🧹 Cache report"/>
+        <Button x:Name="CacheCleanupButton" Content="🧹 Cache cleanup"/>
         <Button x:Name="FocusButton" Content="🎯 Focus Session"/>
         <Button x:Name="StorageButton" Content="💾 Storage health"/>
+        <Button x:Name="HealthButton" Content="❤️ Health score"/>
         <Button x:Name="StartupButton" Content="🚀 Startup manager"/>
         <Button x:Name="DnsButton" Content="🌐 DNS picker"/>
         <Button x:Name="RestorePointsButton" Content="⏪ Restore points"/>
@@ -667,6 +669,8 @@ $script:Strings = @{
         Ping = '📶 Ping test'
         SmartScan = '🧠 Smart Scan'
         Cache = '🧹 Cache report'
+        CacheCleanup = '🧹 Cache cleanup'
+        Health = '❤️ Health score'
         Focus = '🎯 Focus Session'
         FocusStop = '⏹️ Stop Focus Session'
         Storage = '💾 Storage health'
@@ -798,8 +802,19 @@ This repairs Windows component store and system files. It can take 10-30 minutes
         SmartFailed = 'Smart Scan failed: {0}'
         CacheRunning = '🧹 Cache report running (read-only size check, deletes nothing)...'
         CacheNotPresent = '{0}: not present or not readable'
-        CacheTotal = '🧹 Total measured cache: {0} MB. Clean via Storage Sense / Disk Cleanup if you want the space back; shader caches rebuild and can cause first-run stutter.'
+        CacheTotal = '🧹 Total measured cache: {0} MB. Use Cache cleanup for the user-scoped part, or Storage Sense / Disk Cleanup for the rest; shader caches rebuild and can cause first-run stutter.'
         CacheFailed = 'Cache report failed: {0}'
+        CacheCleanupRunning = '🧹 Cache cleanup preview running (size check only, deletes nothing yet)...'
+        CacheCleanupPreviewLine = '{0}: {1} file(s), {2} MB'
+        CacheCleanupTotal = '🧹 Cache cleanup preview total: {0} file(s), {1} MB. Only user temp/crash dumps older than 7 days, DirectX shader cache and thumbnail/icon cache files are included; system caches are never deleted here.'
+        CacheCleanupNone = '🧹 Cache cleanup: nothing eligible to delete.'
+        CacheCleanupCancelled = '🧹 Cache cleanup cancelled; nothing was deleted.'
+        CacheCleanupConfirmTitle = 'Delete these cache files?'
+        CacheCleanupConfirmBody = 'Delete {0} cache file(s) ({1} MB)?\n\nOnly the previewed user-scoped caches are deleted. Locked files are skipped. Shader and thumbnail caches rebuild automatically and can cause first-run stutter.'
+        CacheCleanupFailed = 'Cache cleanup failed: {0}'
+        HealthRunning = '❤️ Health score running (read-only reference indicator, not a benchmark)...'
+        HealthFinished = '❤️ Health score finished. Nothing was changed.'
+        HealthFailed = 'Health score failed: {0}'
         FocusStopping = '🎯 Stopping Focus Session and restoring your exact previous settings...'
         FocusCancelled = '🎯 Focus Session cancelled (disclaimer declined).'
         FocusStarting = '🎯 Starting Focus Session: verified Restore Point first, then notifications/Widgets/Game Bar panel go quiet...'
@@ -909,6 +924,8 @@ This repairs Windows component store and system files. It can take 10-30 minutes
         Ping = '📶 Kiểm tra ping'
         SmartScan = '🧠 Quét thông minh'
         Cache = '🧹 Báo cáo bộ nhớ đệm'
+        CacheCleanup = '🧹 Dọn bộ nhớ đệm'
+        Health = '❤️ Điểm sức khỏe'
         Focus = '🎯 Phiên Tập trung'
         FocusStop = '⏹️ Dừng phiên Tập trung'
         Storage = '💾 Sức khỏe ổ đĩa'
@@ -1040,8 +1057,19 @@ Việc này sửa kho thành phần và tệp hệ thống của Windows. Có th
         SmartFailed = 'Quét thông minh thất bại: {0}'
         CacheRunning = '🧹 Đang báo cáo bộ nhớ đệm (chỉ kiểm tra dung lượng, không xóa gì)...'
         CacheNotPresent = '{0}: không có hoặc không đọc được'
-        CacheTotal = '🧹 Tổng bộ nhớ đệm đo được: {0} MB. Hãy dọn bằng Storage Sense / Disk Cleanup nếu muốn lấy lại dung lượng; bộ nhớ đệm shader sẽ tạo lại và có thể gây giật lần chạy đầu.'
+        CacheTotal = '🧹 Tổng bộ nhớ đệm đo được: {0} MB. Hãy dùng Dọn bộ nhớ đệm cho phần của người dùng, hoặc Storage Sense / Disk Cleanup cho phần còn lại; bộ nhớ đệm shader sẽ tạo lại và có thể gây giật lần chạy đầu.'
         CacheFailed = 'Báo cáo bộ nhớ đệm thất bại: {0}'
+        CacheCleanupRunning = '🧹 Đang xem trước dọn bộ nhớ đệm (chỉ kiểm tra dung lượng, chưa xóa gì)...'
+        CacheCleanupPreviewLine = '{0}: {1} tệp, {2} MB'
+        CacheCleanupTotal = '🧹 Tổng xem trước dọn bộ nhớ đệm: {0} tệp, {1} MB. Chỉ gồm tệp tạm/kết xuất sự cố của người dùng cũ hơn 7 ngày, bộ nhớ đệm shader DirectX và tệp bộ nhớ đệm hình thu nhỏ/biểu tượng; bộ nhớ đệm hệ thống không bao giờ bị xóa ở đây.'
+        CacheCleanupNone = '🧹 Dọn bộ nhớ đệm: không có gì đủ điều kiện để xóa.'
+        CacheCleanupCancelled = '🧹 Đã hủy dọn bộ nhớ đệm; không có gì bị xóa.'
+        CacheCleanupConfirmTitle = 'Xóa các tệp bộ nhớ đệm này?'
+        CacheCleanupConfirmBody = 'Xóa {0} tệp bộ nhớ đệm ({1} MB)?\n\nChỉ các bộ nhớ đệm của người dùng đã xem trước mới bị xóa. Tệp đang khóa sẽ bị bỏ qua. Bộ nhớ đệm shader và hình thu nhỏ sẽ tự tạo lại và có thể gây giật lần chạy đầu.'
+        CacheCleanupFailed = 'Dọn bộ nhớ đệm thất bại: {0}'
+        HealthRunning = '❤️ Đang tính điểm sức khỏe (chỉ số tham khảo chỉ đọc, không phải đo hiệu năng)...'
+        HealthFinished = '❤️ Tính điểm sức khỏe xong. Không có gì bị thay đổi.'
+        HealthFailed = 'Tính điểm sức khỏe thất bại: {0}'
         FocusStopping = '🎯 Đang dừng phiên Tập trung và khôi phục đúng cài đặt trước đây...'
         FocusCancelled = '🎯 Đã hủy phiên Tập trung (đã từ chối miễn trừ trách nhiệm).'
         FocusStarting = '🎯 Đang bắt đầu phiên Tập trung: tạo điểm khôi phục đã xác minh trước, rồi làm yên thông báo/Widgets/bảng Game Bar...'
@@ -1558,7 +1586,7 @@ function Set-AOLanguage {
         SystemRestoreButton='SystemRestore'; MaintenanceButton='Maintenance'
         ExportButton='Export'; ImportButton='Import'; BenchmarkButton='Benchmark'
         AuditButton='Audit'; RamButton='Ram'; PingButton='Ping'
-        SmartScanButton='SmartScan'; CacheButton='Cache'; StorageButton='Storage'
+        SmartScanButton='SmartScan'; CacheButton='Cache'; CacheCleanupButton='CacheCleanup'; StorageButton='Storage'; HealthButton='Health'
         StartupButton='Startup'; DnsButton='Dns'
         RestorePointsButton='RestorePoints'; UpdateButton='Update'
     }
@@ -1647,7 +1675,7 @@ function Set-Busy {
                       'ProfileGaming','ProfileLightweight','SelectNone','UnlockDangerous',
                       'ExportButton','ImportButton','BenchmarkButton','AuditButton',
                       'RamButton','PingButton','SmartScanButton','CacheButton',
-                      'FocusButton','StorageButton','StartupButton',
+                      'FocusButton','StorageButton','HealthButton','CacheCleanupButton','StartupButton',
                       'DnsButton','RestorePointsButton','UpdateButton','RefreshStateButton',
                       'LanguageButton','ThemeButton','RiskFilter') {
         (Get-Control $name).IsEnabled = -not $Busy
@@ -1947,6 +1975,26 @@ function Show-ConflictWarning {
         Add-Log ((Get-String 'CacheTotal') -f [math]::Round($total,1)) 'Success'
     } catch { Add-Log ((Get-String 'CacheFailed') -f $_.Exception.Message) 'Error' }
 })
+(Get-Control 'CacheCleanupButton').Add_Click({
+    Add-Log (Get-String 'CacheCleanupRunning')
+    try {
+        $preview = @(Get-AOCacheCleanupPreview)
+        $totalFiles = 0; $totalMb = 0
+        foreach ($item in $preview) {
+            $totalFiles += $item.FileCount; $totalMb += $item.SizeMB
+            Add-Log ((Get-String 'CacheCleanupPreviewLine') -f $item.Label, $item.FileCount, $item.SizeMB)
+        }
+        $totalMb = [math]::Round($totalMb, 1)
+        Add-Log ((Get-String 'CacheCleanupTotal') -f $totalFiles, $totalMb)
+        if ($totalFiles -eq 0) { Add-Log (Get-String 'CacheCleanupNone') 'Success'; return }
+        if (-not (Show-AODisclaimer)) { Add-Log (Get-String 'CacheCleanupCancelled') 'Warning'; return }
+        $answer = [System.Windows.MessageBox]::Show(
+            ((Get-String 'CacheCleanupConfirmBody') -f $totalFiles, $totalMb),
+            (Get-String 'CacheCleanupConfirmTitle'), 'YesNo', 'Warning')
+        if ($answer -ne 'Yes') { Add-Log (Get-String 'CacheCleanupCancelled') 'Warning'; return }
+        Invoke-AOCacheCleanup -Confirmed -OnLog $script:OnLog | Out-Null
+    } catch { Add-Log ((Get-String 'CacheCleanupFailed') -f $_.Exception.Message) 'Error' }
+})
 (Get-Control 'FocusButton').Add_Click({
     try {
         if ((Get-AOFocusSessionState).Active) {
@@ -1967,6 +2015,14 @@ function Show-ConflictWarning {
         foreach ($line in @(Get-AOStorageHealth)) { Add-Log $line }
         Add-Log (Get-String 'StorageFinished') 'Success'
     } catch { Add-Log ((Get-String 'StorageFailed') -f $_.Exception.Message) 'Error' }
+})
+(Get-Control 'HealthButton').Add_Click({
+    Add-Log (Get-String 'HealthRunning')
+    try {
+        $health = Get-AOHealthScore
+        foreach ($line in @($health.Lines)) { Add-Log $line }
+        Add-Log (Get-String 'HealthFinished') 'Success'
+    } catch { Add-Log ((Get-String 'HealthFailed') -f $_.Exception.Message) 'Error' }
 })
 (Get-Control 'BenchmarkButton').Add_Click({
     Set-Busy $true
