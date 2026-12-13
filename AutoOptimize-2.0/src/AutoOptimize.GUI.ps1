@@ -38,7 +38,7 @@ if ($lightTheme) {
 $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Auto Optimize 2.0.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
+        Title="⚡ Auto Optimize 2.0.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="$bg" Foreground="$fg"
         FontFamily="Segoe UI" FontSize="13">
   <Window.Resources>
@@ -81,7 +81,7 @@ $xaml = @"
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0">
-      <TextBlock Text="Auto Optimize 2.0.0" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock Text="⚡ Auto Optimize 2.0.0" FontSize="24" FontWeight="SemiBold"/>
       <TextBlock x:Name="SystemInfoText" Foreground="$muted" Margin="0,2,0,0" TextWrapping="Wrap"/>
       <TextBlock x:Name="AdminWarning" Foreground="#D83B01" FontWeight="SemiBold" Margin="0,4,0,0"
                  Text="Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat)."
@@ -90,10 +90,10 @@ $xaml = @"
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
       <TextBlock Text="Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-      <Button x:Name="ProfileSafe" Content="Safe"/>
-      <Button x:Name="ProfileBalanced" Content="Balanced"/>
-      <Button x:Name="ProfileGaming" Content="Gaming"/>
-      <Button x:Name="ProfileLightweight" Content="Lightweight"/>
+      <Button x:Name="ProfileSafe" Content="🛡️ Safe"/>
+      <Button x:Name="ProfileBalanced" Content="⚖️ Balanced"/>
+      <Button x:Name="ProfileGaming" Content="🎮 Gaming"/>
+      <Button x:Name="ProfileLightweight" Content="🪶 Lightweight"/>
       <Button x:Name="SelectNone" Content="Select none"/>
       <TextBlock x:Name="SelectedCount" VerticalAlignment="Center" Foreground="$muted" Margin="8,0,0,0"/>
     </StackPanel>
@@ -115,10 +115,10 @@ $xaml = @"
       <CheckBox x:Name="AllowNoRestorePoint"
                 Content="I understand: apply even if a fresh restore point cannot be created (not recommended)"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-        <Button x:Name="PreviewButton" Content="Preview changes (dry run)"/>
-        <Button x:Name="RestorePointButton" Content="Create restore point"/>
-        <Button x:Name="ApplyButton" Content="Apply selected" FontWeight="SemiBold"/>
-        <Button x:Name="UndoButton" Content="Undo from backup..."/>
+        <Button x:Name="PreviewButton" Content="👀 Preview changes (dry run)"/>
+        <Button x:Name="RestorePointButton" Content="⏪ Create restore point"/>
+        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold"/>
+        <Button x:Name="UndoButton" Content="↩️ Undo from backup..."/>
         <Button x:Name="SystemRestoreButton" Content="Open System Restore"/>
         <Button x:Name="MaintenanceButton" Content="Maintenance (DISM + SFC)..."/>
       </StackPanel>
