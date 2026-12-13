@@ -278,7 +278,30 @@ function Set-AONavFilter {
 (Get-Control 'NavSystem').Add_Click({ Set-AONavFilter 'System' '🖥️ System config' 'NavSystem' })
 (Get-Control 'NavTweaks').Add_Click({ Set-AONavFilter '' '⚙️ Tweaks' 'NavTweaks' })
 (Get-Control 'NavTools').Add_Click({ Set-AONavFilter '' '🛠️ Tools (see tool buttons below)' 'NavTools' })
-(Get-Control 'NavDangerous').Add_Click({ Set-AONavFilter 'Dangerous' '⚠️ Dangerous (Advanced)' 'NavDangerous' })
+function Show-AODangerousDisclaimer {
+    $text = @"
+☠️ DANGEROUS (ADVANCED) TWEAKS
+
+I, minh3197, am NOT responsible for any damage, data loss, broken features, or system instability caused by using the tweaks in this section. You use them entirely at your own risk.
+
+Tôi, minh3197, KHÔNG chịu trách nhiệm về bất kỳ hư hỏng, mất dữ liệu, lỗi tính năng hay sự mất ổn định hệ thống nào do việc sử dụng các tweak trong mục này gây ra. Bạn tự chịu hoàn toàn rủi ro khi sử dụng.
+
+A verified System Restore Point is always required before applying these tweaks, and they are never included in any profile.
+
+Continue to the Dangerous section?
+"@
+    $answer = [System.Windows.MessageBox]::Show($text, '⚠️ Dangerous — use at your own risk / tự chịu rủi ro',
+        [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Warning)
+    return ($answer -eq 'Yes')
+}
+(Get-Control 'NavDangerous').Add_Click({
+    if (Show-AODangerousDisclaimer) {
+        Set-AONavFilter 'Dangerous' '⚠️ Dangerous (Advanced)' 'NavDangerous'
+        Add-Log '☠️ Dangerous section opened. Author minh3197 is not responsible for damage caused by these tweaks — use at your own risk.' 'Warning'
+    } else {
+        Add-Log '☠️ Dangerous section not opened (disclaimer declined).' 'Warning'
+    }
+})
 (Get-Control 'NavRestore').Add_Click({
     try {
         $peer = New-Object System.Windows.Automation.Peers.ButtonAutomationPeer((Get-Control 'RestorePointsButton'))
@@ -652,6 +675,11 @@ $searchBox.Add_TextChanged({
     }
 })
 (Get-Control 'UnlockDangerous').Add_Checked({
+    if (-not (Show-AODangerousDisclaimer)) {
+        (Get-Control 'UnlockDangerous').IsChecked = $false
+        Add-Log '☠️ Dangerous unlock cancelled (disclaimer declined).' 'Warning'
+        return
+    }
     $script:DangerousUnlocked = $true
     Add-Log '☠️ Dangerous tweaks unlocked. They always require a verified restore point.' 'Warning'
     Sync-DangerousLock
