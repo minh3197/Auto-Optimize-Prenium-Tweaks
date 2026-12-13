@@ -315,6 +315,4 @@ this note and the audit document with it so the provenance stays clear.
 
 ---
 
-*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.1.0 là bản viết lại
-clean-room, ưu tiên an toàn (restore point bắt buộc, xem trước, hoàn tác)
-và không hứa hẹn tăng FPS.*
+
