@@ -211,7 +211,7 @@ $xaml = @"
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button x:Name="PreviewButton" Content="👀 Preview changes (dry run)"/>
         <Button x:Name="RestorePointButton" Content="⏪ Create restore point"/>
-        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold"/>
+        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold" Background="#7C3AED" Foreground="White" BorderBrush="#A855F7"/>
         <Button x:Name="UndoButton" Content="↩️ Undo from backup..."/>
         <Button x:Name="SystemRestoreButton" Content="🕘 Open System Restore"/>
         <Button x:Name="MaintenanceButton" Content="🛠️ Maintenance (DISM + SFC)..."/>
@@ -228,6 +228,8 @@ $xaml = @"
       <ProgressBar x:Name="Progress" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="0"
                    Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
       <TextBlock x:Name="ProgressText" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
+      <TextBlock Text="🖥️ Console — what the app is doing right now" FontWeight="SemiBold"
+                 Foreground="{DynamicResource AccentBrush}" Margin="0,10,0,0"/>
     </StackPanel>
 
     <TextBox x:Name="LogBox" Grid.Row="5" Margin="0,10,0,0" IsReadOnly="True"
@@ -256,16 +258,27 @@ $selectedText = Get-Control 'SelectedCount'
 
 # Sidebar navigation (Bel's sketch): filter the tweak list per section.
 function Set-AONavFilter {
-    param([string]$Filter, [string]$Label)
+    param([string]$Filter, [string]$Label, [string]$ButtonName = 'NavOverview')
+    foreach ($navName in @('NavOverview','NavSystem','NavTweaks','NavTools','NavDangerous')) {
+        $navBtn = Get-Control $navName
+        if ($navName -eq 'NavDangerous') {
+            $navBtn.Background = [System.Windows.Media.Brushes]::Transparent
+            $navBtn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#4A1630'))
+        } elseif ($navName -eq $ButtonName) {
+            $navBtn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#7C3AED'))
+        } else {
+            $navBtn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#3B2163'))
+        }
+    }
     $searchBox.Text = $Filter
     Invoke-AOFadeIn -Element $tweakPanel
-    Add-Log "Section: $Label"
+    Add-Log "🧭 Section opened: $Label"
 }
-(Get-Control 'NavOverview').Add_Click({ Set-AONavFilter '' 'Overview' })
-(Get-Control 'NavSystem').Add_Click({ Set-AONavFilter 'System' 'System config' })
-(Get-Control 'NavTweaks').Add_Click({ Set-AONavFilter '' 'Tweaks' })
-(Get-Control 'NavTools').Add_Click({ Set-AONavFilter '' 'Tools (see tool buttons below)' })
-(Get-Control 'NavDangerous').Add_Click({ Set-AONavFilter 'Dangerous' 'Dangerous (Advanced)' })
+(Get-Control 'NavOverview').Add_Click({ Set-AONavFilter '' '🏠 Overview' 'NavOverview' })
+(Get-Control 'NavSystem').Add_Click({ Set-AONavFilter 'System' '🖥️ System config' 'NavSystem' })
+(Get-Control 'NavTweaks').Add_Click({ Set-AONavFilter '' '⚙️ Tweaks' 'NavTweaks' })
+(Get-Control 'NavTools').Add_Click({ Set-AONavFilter '' '🛠️ Tools (see tool buttons below)' 'NavTools' })
+(Get-Control 'NavDangerous').Add_Click({ Set-AONavFilter 'Dangerous' '⚠️ Dangerous (Advanced)' 'NavDangerous' })
 (Get-Control 'NavRestore').Add_Click({
     try {
         $peer = New-Object System.Windows.Automation.Peers.ButtonAutomationPeer((Get-Control 'RestorePointsButton'))
@@ -354,7 +367,14 @@ Set-AOTheme -Light $script:LightTheme
 
 function Add-Log {
     param([string]$Line, [string]$Level = 'Info')
-    $logBox.AppendText("$Line`r`n")
+    $icon = switch ($Level) {
+        'Success' { '✅' }
+        'Warning' { '⚠️' }
+        'Error'   { '❌' }
+        default   { '▶️' }
+    }
+    $stamp = Get-Date -Format 'HH:mm:ss'
+    $logBox.AppendText("[$stamp] $icon $Line`r`n")
     $logBox.ScrollToEnd()
     # Pump the dispatcher so the log/progress repaint during long operations.
     $frame = New-Object System.Windows.Threading.DispatcherFrame
@@ -385,8 +405,8 @@ function Set-AOProgressSmooth {
 $script:OnProgress = {
     param($current, $total, $name)
     Set-AOProgressSmooth -Percent $(if ($total -gt 0) { [math]::Round(100 * $current / $total) } else { 0 })
-    $progressText.Text = "$current / $total - $name"
-    Add-Log "[$current/$total] $name"
+    $progressText.Text = "⚙️ Running $current / $total — $name"
+    Add-Log "⚙️ [$current/$total] $name"
 }
 
 (Get-Control 'SystemInfoText').Text =
@@ -544,7 +564,7 @@ function Set-Profile {
     foreach ($id in $script:CheckBoxes.Keys) {
         $script:CheckBoxes[$id].IsChecked = [bool]$script:CheckedState[$id]
     }
-    Add-Log "Profile '$Profile' selected: $($ids.Count) tweak(s). Review the list before applying."
+    Add-Log "🎛️ Profile '$Profile' selected: $($ids.Count) tweak(s). Review the list before applying."
     Update-SelectedCount
     Invoke-AOFadeIn -Element $tweakPanel
 }
