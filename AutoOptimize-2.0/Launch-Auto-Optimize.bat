@@ -1,8 +1,8 @@
 @echo off
 setlocal EnableExtensions
-title Auto Optimize 2.0.0
+title Auto Optimize 2.1.0
 rem ============================================================
-rem  Auto Optimize 2.0.0 launcher (clean-room rewrite)
+rem  Auto Optimize 2.1.0 launcher (clean-room rewrite)
 rem  - Elevates to administrator (UAC prompt) if needed
 rem  - Starts the PowerShell WPF GUI; ExecutionPolicy Bypass
 rem    applies to this process only, nothing is changed system-wide
@@ -32,7 +32,7 @@ rem --- Prefer Windows PowerShell 5.1 (ships with Windows 10/11)
 set "PS=powershell.exe"
 where pwsh.exe >nul 2>&1 && set "PS=pwsh.exe"
 
-echo Starting Auto Optimize 2.0.0 GUI...
+echo Starting Auto Optimize 2.1.0 GUI...
 "%PS%" -NoProfile -STA -ExecutionPolicy Bypass -File "%GUI%" %*
 set "EXITCODE=%errorlevel%"
 

@@ -1,10 +1,10 @@
-# ⚡ Auto Optimize 2.0.0 🚀
+# ⚡ Auto Optimize 2.1.0 🚀
 
 <p align="center">
   <img alt="Windows 10" src="https://img.shields.io/badge/Windows-10-0078D6?logo=windows&logoColor=white">
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D6?logo=windows11&logoColor=white">
   <img alt="PowerShell" src="https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0-2ea44f">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.1.0-2ea44f">
   <img alt="Restore Point" src="https://img.shields.io/badge/System%20Restore%20Point-mandatory-orange">
 </p>
 
@@ -64,8 +64,43 @@ No installer is required; the tool runs from the folder you extracted it to.
    - Click **⚡ Apply selected**. A System Restore Point and a backup manifest are
      created first (mandatory — see below); only then are tweaks applied.
    - Use **Rollback** and select a previous backup to undo a session.
+   - New in 2.1: **🔎 Refresh state** marks already-applied tweaks
+     (✓ Applied / ◐ Partial), the risk filter (🟢/🟡/🔴) combines with
+     search, conflicting tweaks are flagged with ⚔ and cannot be applied
+     together, and the **🌐 VI** button switches the interface to
+     Vietnamese (tweak names stay in English).
    - Optional maintenance tasks (SFC / DISM) are separate, explicit actions
      and are never run as part of applying a profile.
+
+## ✨ What's new in 2.1.0
+
+- 🔎 **Already-applied detection** — Refresh state badges tweaks as
+  ✓ Applied / ◐ Partial by reading current registry, service, task,
+  app and power-plan values.
+- ⚔ **Conflict detection** — 12 mutually exclusive pairs (for example
+  High vs. Ultimate Performance, Delivery Optimization LAN-only vs.
+  fully off) warn in the GUI and are refused by the engine on apply.
+- 🎚️ **Risk filter** (All / 🟢 Low / 🟡 Medium / 🔴 High) combined
+  with search.
+- 💾 **Export / import selection** as JSON; imported Dangerous tweaks
+  stay locked until you unlock them.
+- 🌐 **English / Vietnamese** interface toggle.
+- 📊 **Benchmark snapshots** — RAM, processes, running services, disk
+  and uptime saved to `%ProgramData%\AutoOptimize\Benchmarks\` with a
+  delta against the previous snapshot. No FPS claims.
+- 🚀 **Startup manager** — enable/disable Run-key startup apps via the
+  StartupApproved flag (nothing is deleted), restore point first.
+- 🌐 **DNS picker** — latency test for Cloudflare / Google / Quad9 /
+  current DNS / gateway, apply to active adapters with the previous
+  configuration backed up to a manifest, one-click reset to Automatic.
+- ⏪ **Restore Point manager** — list existing points, create a new
+  one, open System Restore.
+- 🔄 **Update checker** — notify-only check against GitHub Releases;
+  nothing is ever auto-installed.
+- ⌨️ **CLI mode** — `src/AutoOptimize.CLI.ps1 -Profile Gaming -Preview`,
+  `-Apply`, `-TweakIds`, `-ImportSelection`, `-ExportSelection`,
+  `-ListState`, `-Benchmark`, `-CheckUpdate`. Dangerous tweaks need
+  `-IUnderstandDangerous` and always require a verified restore point.
 
 ## 🎛️ Profiles
 
@@ -77,8 +112,8 @@ selection before anything is applied.
 | --- | --- |
 | 🛡️ **Safe** (15 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
 | ⚖️ **Balanced** (58 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
-| 🎮 **Gaming** (25 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate/High Performance power plans, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
-| 🪶 **Lightweight** (97 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
+| 🎮 **Gaming** (24 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate Performance power plan, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
+| 🪶 **Lightweight** (95 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
 
 Individual categories available across profiles include:
 
@@ -202,7 +237,8 @@ auto-optimize-v2/
 │   └── TESTING.md                # How the project is tested, and its limits
 ├── src/
 │   ├── AutoOptimize.psm1         # Engine: catalog loading, preview, apply, rollback, logging
-│   ├── AutoOptimize.GUI.ps1      # WPF graphical interface (English)
+│   ├── AutoOptimize.GUI.ps1      # WPF graphical interface (EN/VI)
+│   ├── AutoOptimize.CLI.ps1      # Command-line mode (same engine)
 │   └── tweaks.json               # Declarative tweak catalog
 ├── tests/                        # Static validation (catalog checks, Pester if present)
 └── .github/
@@ -220,6 +256,6 @@ this note and the audit document with it so the provenance stays clear.
 
 ---
 
-*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.0.0 là bản viết lại
+*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.1.0 là bản viết lại
 clean-room, ưu tiên an toàn (restore point bắt buộc, xem trước, hoàn tác)
 và không hứa hẹn tăng FPS.*

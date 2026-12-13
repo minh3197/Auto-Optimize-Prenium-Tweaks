@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Static validation for the Auto Optimize 2.0.0 tweak catalog.
+Static validation for the Auto Optimize 2.1.0 tweak catalog.
 
 Stdlib only; runs on Linux and Windows. Never applies a tweak and never
 needs administrator rights -- it only reads files.
@@ -18,7 +18,7 @@ Exit code is non-zero if any check fails.
 
 Catalog contract:
   {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "profiles": ["Safe", "Balanced", "Gaming", "Lightweight"],
     "tweaks": [
       {
@@ -30,6 +30,7 @@ Catalog contract:
         "profiles": [<subset of profiles>; empty = manual only],
         "requiresReboot": bool,
         "reversible": bool,
+        "conflicts": [<tweak ids that must not be selected together>],
         "actions": [ { "type": <action type>, ...params } ]
       }
     ]
@@ -59,6 +60,12 @@ Safety rules:
     description must start with "WARNING:".
   * The Dangerous category contains only High risk tweaks.
   * The catalog holds at least 140 tweaks.
+  * "conflicts" entries reference existing tweaks, are symmetric,
+    never self-reference, and no single profile contains both sides
+    of a conflict pair.
+  * 2.1.0 feature surface exists: CLI script, and the engine exports
+    the state/conflict/benchmark/startup/DNS/restore-point/update
+    functions the GUI and CLI call.
 """
 
 import json
@@ -70,7 +77,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = REPO_ROOT / "src" / "tweaks.json"
 
-EXPECTED_VERSION = "2.0.0"
+EXPECTED_VERSION = "2.1.0"
 EXPECTED_PROFILES = ["Safe", "Balanced", "Gaming", "Lightweight"]
 RISKS = ("Low", "Medium", "High")
 REGISTRY_VALUE_TYPES = (
@@ -449,6 +456,19 @@ def validate_catalog(reporter):
                     % (where, flag, tweak.get(flag))
                 )
 
+        conflicts = tweak.get("conflicts")
+        if not isinstance(conflicts, list) or not all(
+            isinstance(c, str) for c in conflicts
+        ):
+            reporter.error(
+                "%s: 'conflicts' must be a list of tweak ids" % where
+            )
+            conflicts = []
+        elif len(set(conflicts)) != len(conflicts):
+            reporter.error("%s: 'conflicts' contains duplicates" % where)
+        if tweak_id in conflicts:
+            reporter.error("%s: tweak must not conflict with itself" % where)
+
         # Safety rules.
         if risk in ("Medium", "High") and "Safe" in tweak_profiles:
             reporter.error(
@@ -497,7 +517,64 @@ def validate_catalog(reporter):
                     "%s actions[%d]" % (where, action_index),
                 )
 
+    # Cross-tweak conflict checks (existence, symmetry, profile overlap).
+    by_id = {
+        t.get("id"): t for t in tweaks
+        if isinstance(t, dict) and is_nonempty_str(t.get("id"))
+    }
+    for tweak_id, tweak in by_id.items():
+        for other_id in tweak.get("conflicts") or []:
+            other = by_id.get(other_id)
+            if other is None:
+                reporter.error(
+                    "tweak '%s': conflict references unknown tweak %r"
+                    % (tweak_id, other_id)
+                )
+                continue
+            if tweak_id not in (other.get("conflicts") or []):
+                reporter.error(
+                    "tweak '%s': conflict with '%s' is not symmetric"
+                    % (tweak_id, other_id)
+                )
+            shared = set(tweak.get("profiles") or []) & set(
+                other.get("profiles") or []
+            )
+            if shared:
+                reporter.error(
+                    "tweaks '%s' and '%s' conflict but share profile(s) %r"
+                    % (tweak_id, other_id, sorted(shared))
+                )
+
     return catalog
+
+
+def validate_feature_surface(reporter):
+    """2.1.0: CLI exists and engine/GUI expose the new feature surface."""
+    cli_path = REPO_ROOT / "src" / "AutoOptimize.CLI.ps1"
+    if not cli_path.is_file():
+        reporter.error("missing CLI script: src/AutoOptimize.CLI.ps1")
+    engine_path = REPO_ROOT / "src" / "AutoOptimize.psm1"
+    gui_path = REPO_ROOT / "src" / "AutoOptimize.GUI.ps1"
+    engine = read_text_lenient(reporter, engine_path) or ""
+    gui = read_text_lenient(reporter, gui_path) or ""
+    for name in (
+        "Get-AOTweakState", "Get-AOTweakConflicts", "Export-AOSelection",
+        "Import-AOSelection", "Get-AOBenchmarkSnapshot",
+        "Save-AOBenchmarkSnapshot", "Get-AOStartupApps",
+        "Set-AOStartupAppEnabled", "Test-AODnsLatency", "Set-AODnsServer",
+        "Reset-AODnsServer", "Get-AORestorePoints", "Test-AOUpdate",
+    ):
+        if ("function %s" % name) not in engine:
+            reporter.error("engine is missing function %s" % name)
+        if name not in engine.split("Export-ModuleMember")[-1]:
+            reporter.error("engine does not export %s" % name)
+    for control in (
+        "RiskFilter", "RefreshStateButton", "ExportButton", "ImportButton",
+        "BenchmarkButton", "StartupButton", "DnsButton",
+        "RestorePointsButton", "UpdateButton", "LanguageButton",
+    ):
+        if control not in gui:
+            reporter.error("GUI is missing control %s" % control)
 
 
 def iter_project_files():
@@ -759,6 +836,10 @@ def print_summary(catalog):
         1 for t in tweaks if t.get("category") == DANGEROUS_CATEGORY
     )
     print("  Dangerous (Advanced): %d" % dangerous)
+    conflict_pairs = sum(
+        len(t.get("conflicts") or []) for t in tweaks
+    ) // 2
+    print("  Conflict pairs: %d" % conflict_pairs)
     print("  By risk:")
     for risk in RISKS:
         print("    %-12s %d" % (risk, by_risk.get(risk, 0)))
@@ -773,6 +854,7 @@ def main():
     print("Validating Auto Optimize %s catalog in %s" % (EXPECTED_VERSION, REPO_ROOT))
 
     catalog = validate_catalog(reporter)
+    validate_feature_surface(reporter)
 
     files = list(iter_project_files())
     print(

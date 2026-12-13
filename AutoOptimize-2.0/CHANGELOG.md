@@ -5,6 +5,36 @@ All notable changes to Auto Optimize are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - Unreleased
+
+### Added
+
+- **Already-applied detection** (`Get-AOTweakState`): Applied /
+  PartiallyApplied / NotApplied / Unknown per tweak, shown as ✓ / ◐
+  badges in the GUI after **Refresh state**.
+- **Conflict detection:** catalog `conflicts` field (12 symmetric pairs),
+  GUI warnings on selection, engine refuses conflicting applies and
+  warns on dry-run. Gaming now selects Ultimate Performance only, and
+  the Copilot/Cortana app removals are manual-only, so no profile
+  contains a conflict pair (Gaming 24, Lightweight 95).
+- **Risk filter** (All/Low/Medium/High) combined with search.
+- **Export/import selection** JSON from the GUI and CLI; unknown ids are
+  skipped with a log line, imported Dangerous tweaks stay locked.
+- **English/Vietnamese GUI toggle** (tweak names/descriptions remain
+  English from the catalog).
+- **Benchmark snapshots** (`Get-AOBenchmarkSnapshot` /
+  `Save-AOBenchmarkSnapshot`) under
+  `%ProgramData%\AutoOptimize\Benchmarks\` with delta vs. previous.
+- **Startup manager** over Run keys + StartupApproved flags, reversible,
+  restore point before changes.
+- **DNS picker** with latency test (Cloudflare/Google/Quad9/current/
+  gateway), manifest backup of previous DNS, reset to Automatic.
+- **Restore Point manager** dialog (list/create/open System Restore).
+- **Notify-only update checker** against GitHub Releases.
+- **CLI mode** (`src/AutoOptimize.CLI.ps1`): profile/tweak selection,
+  preview/apply, import/export, state listing, benchmark, update check;
+  Dangerous tweaks require `-IUnderstandDangerous`.
+
 ## [2.0.0] - Unreleased
 
 Version 2.0.0 is a clean-room rewrite. It was written from scratch based on

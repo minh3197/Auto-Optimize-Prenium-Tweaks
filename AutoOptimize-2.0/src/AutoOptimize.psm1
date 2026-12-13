@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Auto Optimize 2.0.0 engine (clean-room rewrite).
+    Auto Optimize 2.1.0 engine (clean-room rewrite).
 
 .DESCRIPTION
     Applies a curated catalog of reversible Windows 10/11 tweaks from
@@ -26,7 +26,9 @@ $ErrorActionPreference = 'Stop'
 
 $script:ModuleRoot   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script:CatalogPath  = Join-Path $script:ModuleRoot 'tweaks.json'
+$script:Version      = '2.1.0'
 $script:BackupRoot   = Join-Path $env:ProgramData 'AutoOptimize\Backups'
+$script:BenchmarkRoot = Join-Path $env:ProgramData 'AutoOptimize\Benchmarks'
 $script:LogFile = $null
 $script:SupportedCommands = @('flushDns', 'cleanTemp', 'disableHibernation',
     'disableMemoryCompression', 'disableReservedStorage')
@@ -306,7 +308,7 @@ function New-AORestorePoint {
         Hashtable: @{ Success; Description; SequenceNumber; Message; LatestExisting }
     #>
     param(
-        [string]$Description = ("Auto Optimize 2.0.0 - before tweaks - {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
+        [string]$Description = ("Auto Optimize 2.1.0 - before tweaks - {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
         [scriptblock]$OnLog
     )
     $result = @{ Success = $false; Description = $Description; SequenceNumber = $null; Message = ''; LatestExisting = $null }
@@ -527,7 +529,7 @@ function Invoke-AOTweaks {
 
     $info = Get-AOSystemInfo
     if (-not $info.IsSupported) {
-        throw "Unsupported Windows build $($info.Build). Auto Optimize 2.0.0 supports Windows 10 and 11."
+        throw "Unsupported Windows build $($info.Build). Auto Optimize 2.1.0 supports Windows 10 and 11."
     }
     $dryRun = [bool]$WhatIfPreference
     if (-not $dryRun -and -not $info.IsAdmin) {
@@ -542,7 +544,20 @@ function Invoke-AOTweaks {
 
     $summary = [pscustomobject]@{
         DryRun = $dryRun; Succeeded = @(); Failed = @(); NeedsReboot = $false
-        BackupDir = $null; RestorePoint = $null
+        BackupDir = $null; RestorePoint = $null; Conflicts = @()
+    }
+
+    # Conflicting tweaks must never be applied together.
+    $conflicts = @(Get-AOTweakConflicts -TweakIds $TweakIds -Catalog $Catalog)
+    $summary.Conflicts = $conflicts
+    if ($conflicts.Count -gt 0) {
+        $pairs = ($conflicts | ForEach-Object {
+            "'$($_.FirstName)' vs '$($_.SecondName)'" }) -join '; '
+        if ($dryRun) {
+            Write-AOLog "CONFLICT WARNING: conflicting tweaks selected together: $pairs. Applying would be refused; pick one side of each pair." -Level Warning -OnLog $OnLog
+        } else {
+            throw "Refusing to apply conflicting tweaks together: $pairs. Pick one side of each pair."
+        }
     }
 
     if ($dryRun) {
@@ -585,7 +600,7 @@ function Invoke-AOTweaks {
     $script:LogFile = Join-Path $backupDir 'apply.log'
 
     $manifest = [ordered]@{
-        app = 'Auto Optimize'; version = '2.0.0'; created = (Get-Date).ToString('o')
+        app = 'Auto Optimize'; version = $script:Version; created = (Get-Date).ToString('o')
         computer = $env:COMPUTERNAME; osBuild = $info.Build
         restorePoint = @{ description = $rp.Description; sequenceNumber = $rp.SequenceNumber; verified = [bool]$rp.Success }
         entries = @()
@@ -768,6 +783,460 @@ function Restore-AOBackup {
     [pscustomobject]@{ Restored = $restored; Failed = $failed; Manual = $manual }
 }
 
+# ------------------------------------------------- 2.1.0 feature surface
+
+function Get-AOVersion { return $script:Version }
+
+function Test-AOActionApplied {
+    <# Returns $true (already in desired state), $false (not applied)
+       or $null (cannot be determined, e.g. one-time commands). #>
+    param([Parameter(Mandatory)]$Action)
+    try {
+        $before = Get-AOActionBeforeState -Action $Action
+        switch ($Action.type) {
+            'registry' {
+                if (-not $before.exists) { return $false }
+                return ([string]$before.value -eq [string]$Action.value)
+            }
+            'service' {
+                if (-not $before.exists) { return $null }
+                $current = switch ($before.startType) {
+                    'Auto' { 'Automatic' } 'Automatic' { 'Automatic' }
+                    'Manual' { 'Manual' } 'Disabled' { 'Disabled' }
+                    default { $before.startType }
+                }
+                return ($current -eq $Action.startupType)
+            }
+            'scheduledTask' {
+                if (-not $before.exists) { return $null }
+                return ($before.state -eq 'Disabled')
+            }
+            'appx' { return (-not $before.exists) }
+            'powerPlan' {
+                if (-not $before.activeGuid) { return $null }
+                return ($before.activeGuid -eq $script:PowerSchemes[$Action.scheme])
+            }
+            'powerSetting' {
+                if (-not $before.exists) { return $null }
+                $acOk = ($before.acValue -eq $Action.acValue)
+                $dcOk = $true
+                if ($null -ne $Action.PSObject.Properties['dcValue'] -and $null -ne $Action.dcValue) {
+                    $dcOk = ($before.dcValue -eq $Action.dcValue)
+                }
+                return ($acOk -and $dcOk)
+            }
+            'bcdedit' {
+                if ($null -eq $Action.value) { return (-not $before.exists) }
+                if (-not $before.exists) { return $false }
+                return ([string]$before.value -eq [string]$Action.value)
+            }
+            'command' {
+                switch ($Action.command) {
+                    'disableHibernation'       { if ($before.exists) { return (-not $before.enabled) } }
+                    'disableMemoryCompression' { if ($before.exists) { return (-not $before.enabled) } }
+                    'disableReservedStorage'   { if ($before.exists) { return (-not $before.enabled) } }
+                }
+                return $null
+            }
+            default { return $null }
+        }
+    } catch { return $null }
+}
+
+function Get-AOTweakState {
+    <#
+    .SYNOPSIS
+        Already-applied detection. Returns one object per tweak with
+        State = Applied | PartiallyApplied | NotApplied | Unknown.
+    #>
+    param(
+        [string[]]$TweakIds,
+        $Catalog = (Get-AOCatalog)
+    )
+    $tweaks = if ($TweakIds) {
+        foreach ($id in $TweakIds) {
+            $t = $Catalog.tweaks | Where-Object id -eq $id | Select-Object -First 1
+            if (-not $t) { throw "Unknown tweak id: $id" }
+            $t
+        }
+    } else { @($Catalog.tweaks) }
+    foreach ($t in $tweaks) {
+        $applied = 0; $known = 0; $unknown = 0
+        foreach ($a in $t.actions) {
+            $r = Test-AOActionApplied -Action $a
+            if ($null -eq $r) { $unknown++ }
+            else { $known++; if ($r) { $applied++ } }
+        }
+        $state = if ($known -eq 0) { 'Unknown' }
+            elseif ($applied -eq $known -and $unknown -eq 0) { 'Applied' }
+            elseif ($applied -gt 0) { 'PartiallyApplied' }
+            else { 'NotApplied' }
+        [pscustomobject]@{
+            Id = $t.id; Name = $t.name; State = $state
+            AppliedActions = $applied; KnownActions = $known
+            UnknownActions = $unknown; TotalActions = @($t.actions).Count
+        }
+    }
+}
+
+function Get-AOTweakConflicts {
+    <# Returns conflict pairs among the selected tweak ids. #>
+    param(
+        [Parameter(Mandatory)][string[]]$TweakIds,
+        $Catalog = (Get-AOCatalog)
+    )
+    $byId = @{}
+    foreach ($t in $Catalog.tweaks) { $byId[$t.id] = $t }
+    $selected = @{}
+    foreach ($id in $TweakIds) { $selected[$id] = $true }
+    $seen = @{}
+    foreach ($id in $TweakIds) {
+        $t = $byId[$id]
+        if (-not $t) { continue }
+        $conflicts = @()
+        if ($null -ne $t.PSObject.Properties['conflicts'] -and $t.conflicts) {
+            $conflicts = @($t.conflicts)
+        }
+        foreach ($otherId in $conflicts) {
+            if (-not $selected.ContainsKey($otherId)) { continue }
+            $key = (@($id, $otherId) | Sort-Object) -join '|'
+            if ($seen.ContainsKey($key)) { continue }
+            $seen[$key] = $true
+            [pscustomobject]@{
+                FirstId = $id; SecondId = $otherId
+                FirstName = $t.name
+                SecondName = if ($byId.ContainsKey($otherId)) { $byId[$otherId].name } else { $otherId }
+            }
+        }
+    }
+}
+
+function Export-AOSelection {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string[]]$TweakIds
+    )
+    $payload = [ordered]@{
+        app = 'Auto Optimize'; version = $script:Version
+        exportedAt = (Get-Date).ToString('o'); tweakIds = @($TweakIds)
+    }
+    $payload | ConvertTo-Json -Depth 5 |
+        Set-Content -LiteralPath $Path -Encoding UTF8
+    return $Path
+}
+
+function Import-AOSelection {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        $Catalog = (Get-AOCatalog)
+    )
+    if (-not (Test-Path -LiteralPath $Path)) { throw "Selection file not found: $Path" }
+    $data = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $ids = @()
+    if ($null -ne $data.PSObject.Properties['tweakIds'] -and $data.tweakIds) {
+        $ids = @($data.tweakIds | ForEach-Object { [string]$_ })
+    }
+    $known = @{}; $dangerousIds = @()
+    foreach ($t in $Catalog.tweaks) {
+        $known[$t.id] = $t
+        if ($t.risk -eq 'High') { $dangerousIds += $t.id }
+    }
+    [pscustomobject]@{
+        TweakIds = @($ids | Where-Object { $known.ContainsKey($_) })
+        UnknownIds = @($ids | Where-Object { -not $known.ContainsKey($_) })
+        DangerousIds = @($ids | Where-Object { $dangerousIds -contains $_ })
+        SourceVersion = if ($null -ne $data.PSObject.Properties['version']) { $data.version } else { $null }
+    }
+}
+
+function Get-AOBenchmarkSnapshot {
+    <# Lightweight before/after snapshot. No FPS claims: RAM, processes,
+       services, disk and uptime only. #>
+    $os = Get-CimInstance Win32_OperatingSystem
+    $cs = Get-CimInstance Win32_ComputerSystem
+    $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+    $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
+    $boot = $os.LastBootUpTime
+    [pscustomobject]@{
+        app = 'Auto Optimize'; version = $script:Version
+        takenAt = (Get-Date).ToString('o')
+        computer = $env:COMPUTERNAME; osBuild = [int]$os.BuildNumber
+        lastBootTime = if ($boot) { $boot.ToString('o') } else { $null }
+        uptimeHours = if ($boot) { [math]::Round(((Get-Date) - $boot).TotalHours, 2) } else { $null }
+        cpu = $cpu.Name.Trim(); cpuLoadPercent = $cpu.LoadPercentage
+        ramTotalGB = [math]::Round($cs.TotalPhysicalMemory / 1GB, 2)
+        ramFreeGB = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+        processCount = @(Get-Process -ErrorAction SilentlyContinue).Count
+        runningServiceCount = @(Get-Service -ErrorAction SilentlyContinue |
+            Where-Object { $_.Status -eq 'Running' }).Count
+        systemDrive = $env:SystemDrive
+        diskFreeGB = [math]::Round($disk.FreeSpace / 1GB, 2)
+        diskTotalGB = [math]::Round($disk.Size / 1GB, 2)
+    }
+}
+
+function Get-AOLatestBenchmarkSnapshot {
+    param([string]$Directory = $script:BenchmarkRoot)
+    if (-not (Test-Path -LiteralPath $Directory)) { return $null }
+    $file = Get-ChildItem -LiteralPath $Directory -Filter 'benchmark-*.json' -File |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if (-not $file) { return $null }
+    try {
+        $snapshot = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 |
+            ConvertFrom-Json
+        [pscustomobject]@{ Path = $file.FullName; Snapshot = $snapshot }
+    } catch { return $null }
+}
+
+function Save-AOBenchmarkSnapshot {
+    param(
+        $Snapshot = (Get-AOBenchmarkSnapshot),
+        [string]$Directory = $script:BenchmarkRoot
+    )
+    $previous = Get-AOLatestBenchmarkSnapshot -Directory $Directory
+    if (-not (Test-Path -LiteralPath $Directory)) {
+        New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+    }
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $path = Join-Path $Directory "benchmark-$stamp.json"
+    $Snapshot | ConvertTo-Json -Depth 5 |
+        Set-Content -LiteralPath $path -Encoding UTF8
+    [pscustomobject]@{ Path = $path; Snapshot = $Snapshot; Previous = $previous }
+}
+
+function Get-AOStartupApps {
+    <# Startup entries from Run keys; enabled state from StartupApproved.
+       Nothing is deleted: toggling only flips the approved flag. #>
+    $locations = @(
+        @{ Scope = 'CurrentUser'; RunPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+           ApprovedPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
+        @{ Scope = 'LocalMachine'; RunPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+           ApprovedPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' }
+        @{ Scope = 'LocalMachine32'; RunPath = 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+           ApprovedPath = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32' }
+    )
+    foreach ($loc in $locations) {
+        if (-not (Test-Path -LiteralPath $loc.RunPath)) { continue }
+        $runKey = Get-Item -LiteralPath $loc.RunPath
+        foreach ($name in $runKey.GetValueNames()) {
+            if (-not $name) { continue }
+            $enabled = $true
+            if (Test-Path -LiteralPath $loc.ApprovedPath) {
+                $approved = Get-AORegistryState -Path $loc.ApprovedPath -Name $name
+                if ($approved.exists -and $approved.value -is [byte[]] -and
+                    $approved.value.Length -gt 0) {
+                    # Even first byte (2, 6, ...) = enabled; odd (3) = disabled.
+                    $enabled = (($approved.value[0] -band 1) -eq 0)
+                }
+            }
+            [pscustomobject]@{
+                Name = $name; Scope = $loc.Scope; Enabled = $enabled
+                Command = [string]$runKey.GetValue($name)
+                RunPath = $loc.RunPath; ApprovedPath = $loc.ApprovedPath
+            }
+        }
+    }
+}
+
+function Set-AOStartupAppEnabled {
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][ValidateSet('CurrentUser','LocalMachine','LocalMachine32')][string]$Scope,
+        [Parameter(Mandatory)][bool]$Enabled
+    )
+    if ($Scope -ne 'CurrentUser' -and -not (Test-AOAdmin)) {
+        throw 'Administrator rights are required to change machine-wide startup apps.'
+    }
+    $app = Get-AOStartupApps | Where-Object {
+        $_.Name -eq $Name -and $_.Scope -eq $Scope
+    } | Select-Object -First 1
+    if (-not $app) { throw "Startup app '$Name' ($Scope) not found." }
+    if (-not (Test-Path -LiteralPath $app.ApprovedPath)) {
+        New-Item -Path $app.ApprovedPath -Force | Out-Null
+    }
+    $bytes = [byte[]]::new(12)
+    $existing = Get-AORegistryState -Path $app.ApprovedPath -Name $Name
+    if ($existing.exists -and $existing.value -is [byte[]] -and
+        $existing.value.Length -ge 12) {
+        $bytes = [byte[]]$existing.value.Clone()
+    }
+    $bytes[0] = if ($Enabled) { 2 } else { 3 }
+    New-ItemProperty -LiteralPath $app.ApprovedPath -Name $Name -Value $bytes `
+        -PropertyType Binary -Force | Out-Null
+    [pscustomobject]@{ Name = $Name; Scope = $Scope; Enabled = $Enabled }
+}
+
+function Get-AOActiveNetworkAdapters {
+    @(Get-NetAdapter -ErrorAction SilentlyContinue |
+        Where-Object { $_.Status -eq 'Up' } |
+        ForEach-Object {
+            [pscustomobject]@{
+                InterfaceIndex = $_.InterfaceIndex; Name = $_.Name
+                Description = $_.InterfaceDescription
+            }
+        })
+}
+
+function Test-AODnsLatency {
+    <# Pings well-known DNS servers plus the current DNS/gateway.
+       This measures ICMP round-trip to the server, not DNS query time. #>
+    $targets = @(
+        [pscustomobject]@{ Name = 'Cloudflare'; Address = '1.1.1.1' }
+        [pscustomobject]@{ Name = 'Google'; Address = '8.8.8.8' }
+        [pscustomobject]@{ Name = 'Quad9'; Address = '9.9.9.9' }
+    )
+    try {
+        $current = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop |
+            ForEach-Object { $_.ServerAddresses } | Select-Object -Unique)
+        foreach ($addr in $current) {
+            if ($targets.Address -notcontains $addr) {
+                $targets += [pscustomobject]@{ Name = 'Current DNS'; Address = $addr }
+            }
+        }
+    } catch { }
+    try {
+        $gateway = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+            Sort-Object RouteMetric | Select-Object -First 1
+        if ($gateway -and $gateway.NextHop -and $gateway.NextHop -ne '0.0.0.0' -and
+            $targets.Address -notcontains $gateway.NextHop) {
+            $targets += [pscustomobject]@{ Name = 'Gateway'; Address = $gateway.NextHop }
+        }
+    } catch { }
+    foreach ($target in $targets) {
+        $latency = $null; $reachable = $false
+        $ping = New-Object System.Net.NetworkInformation.Ping
+        try {
+            $reply = $ping.Send($target.Address, 1000)
+            if ($reply.Status -eq 'Success') {
+                $reachable = $true; $latency = [int]$reply.RoundtripTime
+            }
+        } catch { } finally { $ping.Dispose() }
+        [pscustomobject]@{
+            Name = $target.Name; Address = $target.Address
+            Reachable = $reachable; LatencyMs = $latency
+        }
+    }
+}
+
+function Set-AODnsServer {
+    <# Sets DNS on active adapters after backing up the previous
+       configuration to a manifest that Reset-AODnsServer can restore. #>
+    param(
+        [Parameter(Mandatory)][string[]]$ServerAddresses,
+        [int[]]$InterfaceIndex
+    )
+    if (-not (Test-AOAdmin)) { throw 'Administrator rights are required to change DNS settings.' }
+    $adapters = @(Get-AOActiveNetworkAdapters)
+    if ($InterfaceIndex) {
+        $adapters = @($adapters | Where-Object { $InterfaceIndex -contains $_.InterfaceIndex })
+    }
+    if ($adapters.Count -eq 0) { throw 'No active network adapter found.' }
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $backupDir = Join-Path $script:BackupRoot "Dns-$stamp"
+    New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+    $manifest = [ordered]@{
+        app = 'Auto Optimize'; version = $script:Version
+        created = (Get-Date).ToString('o'); adapters = @()
+    }
+    foreach ($adapter in $adapters) {
+        $current = Get-DnsClientServerAddress -InterfaceIndex $adapter.InterfaceIndex `
+            -AddressFamily IPv4 -ErrorAction SilentlyContinue
+        $manifest.adapters += [ordered]@{
+            interfaceIndex = $adapter.InterfaceIndex; name = $adapter.Name
+            serverAddresses = if ($current) { @($current.ServerAddresses) } else { @() }
+        }
+    }
+    $manifestPath = Join-Path $backupDir 'dns-manifest.json'
+    $manifest | ConvertTo-Json -Depth 6 |
+        Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    foreach ($adapter in $adapters) {
+        Set-DnsClientServerAddress -InterfaceIndex $adapter.InterfaceIndex `
+            -ServerAddresses $ServerAddresses -ErrorAction Stop
+    }
+    Clear-DnsClientCache -ErrorAction SilentlyContinue
+    [pscustomobject]@{
+        ServerAddresses = @($ServerAddresses); Adapters = @($adapters)
+        ManifestPath = $manifestPath
+    }
+}
+
+function Reset-AODnsServer {
+    <# With -ManifestPath restores the backed-up DNS; without it,
+       resets active adapters to automatic (DHCP) DNS. #>
+    param([string]$ManifestPath)
+    if (-not (Test-AOAdmin)) { throw 'Administrator rights are required to change DNS settings.' }
+    if ($ManifestPath) {
+        if (-not (Test-Path -LiteralPath $ManifestPath)) {
+            throw "DNS manifest not found: $ManifestPath"
+        }
+        $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 |
+            ConvertFrom-Json
+        foreach ($adapter in @($manifest.adapters)) {
+            $addresses = @($adapter.serverAddresses)
+            if ($addresses.Count -gt 0) {
+                Set-DnsClientServerAddress -InterfaceIndex $adapter.interfaceIndex `
+                    -ServerAddresses $addresses -ErrorAction Stop
+            } else {
+                Set-DnsClientServerAddress -InterfaceIndex $adapter.interfaceIndex `
+                    -ResetServerAddresses -ErrorAction Stop
+            }
+        }
+    } else {
+        foreach ($adapter in @(Get-AOActiveNetworkAdapters)) {
+            Set-DnsClientServerAddress -InterfaceIndex $adapter.InterfaceIndex `
+                -ResetServerAddresses -ErrorAction Stop
+        }
+    }
+    Clear-DnsClientCache -ErrorAction SilentlyContinue
+    [pscustomobject]@{ Reset = $true; ManifestPath = $ManifestPath }
+}
+
+function Get-AORestorePoints {
+    try {
+        @(Get-ComputerRestorePoint -ErrorAction Stop |
+            Sort-Object SequenceNumber -Descending |
+            ForEach-Object {
+                $created = $null
+                try {
+                    $created = [System.Management.ManagementDateTimeConverter]::ToDateTime($_.CreationTime)
+                } catch { $created = $_.CreationTime }
+                [pscustomobject]@{
+                    SequenceNumber = $_.SequenceNumber
+                    Description = $_.Description
+                    CreationTime = $created
+                    RestorePointType = $_.RestorePointType
+                }
+            })
+    } catch { return @() }
+}
+
+function Test-AOUpdate {
+    <# Notify-only update check against GitHub Releases. Never installs. #>
+    param([string]$CurrentVersion = $script:Version)
+    $result = [pscustomobject]@{
+        CurrentVersion = $CurrentVersion; LatestVersion = $null
+        UpdateAvailable = $false; ReleaseUrl = $null; Message = ''
+    }
+    try {
+        $headers = @{ 'User-Agent' = "AutoOptimize/$CurrentVersion (by minh3197)" }
+        $release = Invoke-RestMethod -Method Get -TimeoutSec 10 -Headers $headers `
+            -Uri 'https://api.github.com/repos/minh3197/Auto-Optimize-Prenium-Tweaks/releases/latest'
+        $tag = [string]$release.tag_name
+        $latest = $tag.TrimStart('v','V')
+        $result.LatestVersion = $latest
+        $result.ReleaseUrl = [string]$release.html_url
+        try {
+            $result.UpdateAvailable = ([version]$latest -gt [version]$CurrentVersion)
+        } catch { $result.UpdateAvailable = ($latest -ne $CurrentVersion) }
+        $result.Message = if ($result.UpdateAvailable) {
+            "Update available: $latest (you have $CurrentVersion)."
+        } else { "You are on the latest release ($CurrentVersion)." }
+    } catch {
+        $result.Message = "Update check failed (offline or no release yet): $($_.Exception.Message)"
+    }
+    return $result
+}
+
 # --------------------------------------------------------------- maintenance
 
 function Invoke-AOMaintenance {
@@ -794,5 +1263,10 @@ Export-ModuleMember -Function @(
     'Test-AOAdmin','Get-AOSystemInfo','Get-AOCatalog','Get-AOTweaksForProfile',
     'Get-AOTweakPreview','New-AORestorePoint','Get-AOLatestRestorePoint',
     'Invoke-AOTweaks','Get-AOBackups','Restore-AOBackup','Invoke-AOMaintenance',
-    'Format-AOAction'
+    'Format-AOAction','Get-AOVersion','Get-AOTweakState','Get-AOTweakConflicts',
+    'Export-AOSelection','Import-AOSelection','Get-AOBenchmarkSnapshot',
+    'Save-AOBenchmarkSnapshot','Get-AOLatestBenchmarkSnapshot',
+    'Get-AOStartupApps','Set-AOStartupAppEnabled','Get-AOActiveNetworkAdapters',
+    'Test-AODnsLatency','Set-AODnsServer','Reset-AODnsServer',
+    'Get-AORestorePoints','Test-AOUpdate'
 )

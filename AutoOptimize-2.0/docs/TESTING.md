@@ -1,4 +1,4 @@
-# Testing Auto Optimize 2.0.0
+# Testing Auto Optimize 2.1.0
 
 ## Philosophy
 

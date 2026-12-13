@@ -1,4 +1,4 @@
-# Windows CI for Auto Optimize 2.0.0 -- static checks only.
+# Windows CI for Auto Optimize 2.1.0 -- static checks only.
 # Nothing here applies a tweak, starts the GUI, or needs administrator
 # rights: it validates the catalog, parses the PowerShell sources with
 # the AST parser, and runs the Pester tests (which are also static).

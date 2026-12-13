@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Auto Optimize 2.0.0 - WPF GUI (English).
+    Auto Optimize 2.1.0 - WPF GUI (English / Vietnamese).
 .DESCRIPTION
     Clean-room rewrite. Shows system info, tweak profiles
     (Safe / Balanced / Gaming / Lightweight), search, per-tweak checkboxes,
@@ -43,7 +43,7 @@ if ($script:LightTheme) {
 $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="⚡ Auto Optimize 2.0.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
+        Title="⚡ Auto Optimize 2.1.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
         FontFamily="Segoe UI" FontSize="13">
   <Window.Resources>
@@ -67,6 +67,13 @@ $xaml = @"
       <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
       <Setter Property="Padding" Value="8,6"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="Margin" Value="8,0,0,0"/>
     </Style>
     <Style TargetType="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
@@ -98,19 +105,21 @@ $xaml = @"
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0">
-      <TextBlock Text="⚡ Auto Optimize 2.0.0" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock Text="⚡ Auto Optimize 2.1.0" FontSize="24" FontWeight="SemiBold"/>
       <TextBlock Text="👤 by minh3197" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,1,0,0"/>
       <TextBlock x:Name="SystemInfoText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
       <TextBlock x:Name="AdminWarning" Foreground="#D83B01" FontWeight="SemiBold" Margin="0,4,0,0"
                  Text="Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat)."
                  Visibility="Collapsed"/>
       </StackPanel>
-      <Button x:Name="ThemeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,4,0,0"
-              Content="🌙 Dark mode" ToolTip="Switch between light and dark mode"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,4,0,0">
+        <Button x:Name="LanguageButton" Content="🌐 VI" ToolTip="Switch language / Chuyển ngôn ngữ"/>
+        <Button x:Name="ThemeButton" Content="🌙 Dark mode" ToolTip="Switch between light and dark mode"/>
+      </StackPanel>
     </Grid>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-      <TextBlock Text="🎛️ Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
+      <TextBlock x:Name="ProfileLabel" Text="🎛️ Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
       <Button x:Name="ProfileSafe" Content="🛡️ Safe"/>
       <Button x:Name="ProfileBalanced" Content="⚖️ Balanced"/>
       <Button x:Name="ProfileGaming" Content="🎮 Gaming"/>
@@ -123,9 +132,15 @@ $xaml = @"
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <TextBox x:Name="SearchBox" Grid.Column="0" ToolTip="Search tweaks by name, category or description"/>
-      <TextBlock Grid.Column="1" Text="  🔍 Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+      <ComboBox x:Name="RiskFilter" Grid.Column="1" Width="150" SelectedIndex="0"
+                ToolTip="Filter by risk level"/>
+      <Button x:Name="RefreshStateButton" Grid.Column="2" Margin="8,0,0,0"
+              Content="🔎 Refresh state" ToolTip="Check which tweaks are already applied"/>
+      <TextBlock x:Name="SearchLabel" Grid.Column="3" Text="  🔍 Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
     </Grid>
 
     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource SurfaceBrush}">
@@ -145,6 +160,15 @@ $xaml = @"
         <Button x:Name="SystemRestoreButton" Content="🕘 Open System Restore"/>
         <Button x:Name="MaintenanceButton" Content="🛠️ Maintenance (DISM + SFC)..."/>
       </StackPanel>
+      <WrapPanel Margin="0,8,0,0">
+        <Button x:Name="ExportButton" Content="💾 Export selection"/>
+        <Button x:Name="ImportButton" Content="📂 Import selection"/>
+        <Button x:Name="BenchmarkButton" Content="📊 Benchmark"/>
+        <Button x:Name="StartupButton" Content="🚀 Startup manager"/>
+        <Button x:Name="DnsButton" Content="🌐 DNS picker"/>
+        <Button x:Name="RestorePointsButton" Content="⏪ Restore points"/>
+        <Button x:Name="UpdateButton" Content="🔄 Check update"/>
+      </WrapPanel>
       <ProgressBar x:Name="Progress" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100" Value="0"
                    Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
       <TextBlock x:Name="ProgressText" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
@@ -156,7 +180,7 @@ $xaml = @"
 
     <TextBlock x:Name="CopyrightText" Grid.Row="6" Margin="0,10,0,0" FontSize="11"
                HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
-               Text="© minh3197 — Auto Optimize 2.0.0"/>
+               Text="© minh3197 — Auto Optimize 2.1.0"/>
   </Grid>
 </Window>
 "@
@@ -173,8 +197,65 @@ $searchBox    = Get-Control 'SearchBox'
 $tweakPanel   = Get-Control 'TweakPanel'
 $selectedText = Get-Control 'SelectedCount'
 
+# ------------------------------------------------------------- i18n (EN/VI)
+# Interface chrome is translated; tweak names/descriptions stay in
+# English from the catalog so they match docs and search terms.
+$script:Language = 'EN'
+$script:Strings = @{
+    EN = @{
+        DarkMode = '🌙 Dark mode'; LightMode = '☀️ Light mode'
+        Profile = '🎛️ Profile:'; SelectNone = '✖ Select none'
+        Search = '  🔍 Search tweaks'
+        SearchTip = 'Search tweaks by name, category or description'
+        RiskAll = 'All risks'; RefreshState = '🔎 Refresh state'
+        Unlock = '🔓 I understand these tweaks can break features or destabilize Windows — unlock ⚠️ Dangerous (Advanced) tweaks (advanced users only)'
+        AllowNoRp = 'I understand: apply even if a fresh restore point cannot be created (not recommended)'
+        Preview = '👀 Preview changes (dry run)'
+        CreateRp = '⏪ Create restore point'; Apply = '⚡ Apply selected'
+        Undo = '↩️ Undo from backup...'; SystemRestore = '🕘 Open System Restore'
+        Maintenance = '🛠️ Maintenance (DISM + SFC)...'
+        Export = '💾 Export selection'; Import = '📂 Import selection'
+        Benchmark = '📊 Benchmark'; Startup = '🚀 Startup manager'
+        Dns = '🌐 DNS picker'; RestorePoints = '⏪ Restore points'
+        Update = '🔄 Check update'
+        SelectedCount = '{0} tweak(s) selected'
+        AdminWarning = 'Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat).'
+        Applied = '✓ Applied'; Partial = '◐ Partial'
+        Restart = 'restart recommended'; NotReversible = 'not auto-reversible'
+        NoMatch = 'No tweaks match your search / risk filter.'
+        DangerousWarn = '☠️ Advanced users only. These tweaks can break features, delay security updates or destabilize Windows. They are never part of a profile, stay locked until you tick the unlock acknowledgement below, and always require a verified System Restore point.'
+        LanguageButton = '🌐 VI'
+    }
+    VI = @{
+        DarkMode = '🌙 Chế độ tối'; LightMode = '☀️ Chế độ sáng'
+        Profile = '🎛️ Hồ sơ:'; SelectNone = '✖ Bỏ chọn hết'
+        Search = '  🔍 Tìm tweak'
+        SearchTip = 'Tìm tweak theo tên, nhóm hoặc mô tả (tên tweak giữ tiếng Anh)'
+        RiskAll = 'Mọi mức rủi ro'; RefreshState = '🔎 Kiểm tra trạng thái'
+        Unlock = '🔓 Tôi hiểu các tweak này có thể làm hỏng tính năng hoặc gây mất ổn định Windows — mở khóa ⚠️ Dangerous (Advanced) (chỉ dành cho người dùng nâng cao)'
+        AllowNoRp = 'Tôi hiểu: vẫn áp dụng kể cả khi không tạo được restore point mới (không khuyến khích)'
+        Preview = '👀 Xem trước thay đổi (dry run)'
+        CreateRp = '⏪ Tạo restore point'; Apply = '⚡ Áp dụng đã chọn'
+        Undo = '↩️ Hoàn tác từ backup...'; SystemRestore = '🕘 Mở System Restore'
+        Maintenance = '🛠️ Bảo trì (DISM + SFC)...'
+        Export = '💾 Xuất lựa chọn'; Import = '📂 Nhập lựa chọn'
+        Benchmark = '📊 Đo hiệu năng'; Startup = '🚀 Quản lý khởi động'
+        Dns = '🌐 Chọn DNS'; RestorePoints = '⏪ Điểm khôi phục'
+        Update = '🔄 Kiểm tra cập nhật'
+        SelectedCount = 'Đã chọn {0} tweak'
+        AdminWarning = 'Chưa chạy bằng quyền quản trị: Xem trước được, nhưng áp dụng tweak cần quyền admin (dùng Launch-Auto-Optimize.bat).'
+        Applied = '✓ Đã áp dụng'; Partial = '◐ Một phần'
+        Restart = 'nên khởi động lại'; NotReversible = 'không tự hoàn tác được'
+        NoMatch = 'Không có tweak nào khớp tìm kiếm / lọc rủi ro.'
+        DangerousWarn = '☠️ Chỉ dành cho người dùng nâng cao. Các tweak này có thể làm hỏng tính năng, trì hoãn cập nhật bảo mật hoặc gây mất ổn định Windows. Chúng không bao giờ nằm trong hồ sơ, bị khóa cho tới khi bạn tick xác nhận mở khóa bên dưới, và luôn yêu cầu System Restore point đã xác minh.'
+        LanguageButton = '🌐 EN'
+    }
+}
+function Get-String([string]$Key) { $script:Strings[$script:Language][$Key] }
+$script:TweakStates = @{}
+
 (Get-Control 'CopyrightText').Text =
-    "© $((Get-Date).Year) minh3197 — Auto Optimize 2.0.0"
+    "© $((Get-Date).Year) minh3197 — Auto Optimize 2.1.0"
 
 function Set-AOTheme {
     param([bool]$Light)
@@ -190,7 +271,7 @@ function Set-AOTheme {
         $window.Resources[$key].Color =
             [System.Windows.Media.ColorConverter]::ConvertFromString($palette[$key])
     }
-    (Get-Control 'ThemeButton').Content = if ($Light) { '🌙 Dark mode' } else { '☀️ Light mode' }
+    (Get-Control 'ThemeButton').Content = if ($Light) { Get-String 'DarkMode' } else { Get-String 'LightMode' }
 }
 Set-AOTheme -Light $script:LightTheme
 (Get-Control 'ThemeButton').Add_Click({ Set-AOTheme -Light (-not $script:LightTheme) })
@@ -220,7 +301,7 @@ $script:OnProgress = {
 if (-not $info.IsAdmin) { (Get-Control 'AdminWarning').Visibility = 'Visible' }
 if (-not $info.IsSupported) {
     [System.Windows.MessageBox]::Show(
-        "This Windows build ($($info.Build)) is not supported. Auto Optimize 2.0.0 supports Windows 10 and 11.",
+        "This Windows build ($($info.Build)) is not supported. Auto Optimize 2.1.0 supports Windows 10 and 11.",
         'Auto Optimize', 'OK', 'Error') | Out-Null
 }
 
@@ -258,18 +339,19 @@ function Sync-DangerousLock {
 function Update-SelectedCount {
     foreach ($id in $script:CheckBoxes.Keys) { $script:CheckedState[$id] = [bool]$script:CheckBoxes[$id].IsChecked }
     $count = @($script:CheckedState.Values | Where-Object { $_ }).Count
-    $selectedText.Text = "$count tweak(s) selected"
+    $selectedText.Text = (Get-String 'SelectedCount') -f $count
 }
 
 function Build-TweakList {
-    param([string]$Filter = '')
+    param([string]$Filter = '', [string]$RiskFilter = 'All')
     foreach ($id in $script:CheckBoxes.Keys) { $script:CheckedState[$id] = [bool]$script:CheckBoxes[$id].IsChecked }
     $checkedBefore = $script:CheckedState
     $tweakPanel.Children.Clear()
     $script:CheckBoxes = @{}
 
     $visible = @($catalog.tweaks | Where-Object {
-        -not $Filter -or $_.name -like "*$Filter*" -or $_.category -like "*$Filter*" -or $_.description -like "*$Filter*"
+        ($RiskFilter -eq 'All' -or $_.risk -eq $RiskFilter) -and
+        (-not $Filter -or $_.name -like "*$Filter*" -or $_.category -like "*$Filter*" -or $_.description -like "*$Filter*")
     })
     # Dangerous always renders last, collapsed and in warning colors.
     $groups = @($visible | Group-Object category |
@@ -288,10 +370,7 @@ function Build-TweakList {
             $expander.BorderThickness = '2'
             $expander.Foreground = $red
             $warn = New-Object System.Windows.Controls.TextBlock
-            $warn.Text = '☠️ Advanced users only. These tweaks can break features, ' +
-                'delay security updates or destabilize Windows. They are never part of a ' +
-                'profile, stay locked until you tick the unlock acknowledgement below, ' +
-                'and always require a verified System Restore point.'
+            $warn.Text = Get-String 'DangerousWarn'
             $warn.TextWrapping = 'Wrap'
             $warn.Margin = '4,4,8,8'
             $warn.FontWeight = 'SemiBold'
@@ -301,8 +380,12 @@ function Build-TweakList {
         foreach ($tweak in $group.Group) {
             $cb = New-Object System.Windows.Controls.CheckBox
             $badges = @("$($script:RiskIcons[$tweak.risk]) risk: $($tweak.risk)")
-            if ($tweak.requiresReboot) { $badges += 'restart recommended' }
-            if (-not $tweak.reversible) { $badges += 'not auto-reversible' }
+            if ($script:TweakStates.ContainsKey($tweak.id)) {
+                if ($script:TweakStates[$tweak.id] -eq 'Applied') { $badges += Get-String 'Applied' }
+                elseif ($script:TweakStates[$tweak.id] -eq 'PartiallyApplied') { $badges += Get-String 'Partial' }
+            }
+            if ($tweak.requiresReboot) { $badges += Get-String 'Restart' }
+            if (-not $tweak.reversible) { $badges += Get-String 'NotReversible' }
             $cb.Content = "$($tweak.name)  [$($badges -join ', ')]"
             $cb.ToolTip = $tweak.description
             $cb.Tag = $tweak.id
@@ -311,10 +394,35 @@ function Build-TweakList {
                 if (-not $script:DangerousUnlocked) { $cb.IsChecked = $false }
                 elseif ($checkedBefore.ContainsKey($tweak.id)) { $cb.IsChecked = $checkedBefore[$tweak.id] }
             } elseif ($checkedBefore.ContainsKey($tweak.id)) { $cb.IsChecked = $checkedBefore[$tweak.id] }
-            $cb.Add_Checked({ Update-SelectedCount })
+            $cb.Add_Checked({
+                param($sender, $eventArgs)
+                Update-SelectedCount
+                $checkedId = [string]$sender.Tag
+                $checkedTweak = $catalog.tweaks | Where-Object id -eq $checkedId |
+                    Select-Object -First 1
+                if ($checkedTweak -and $null -ne $checkedTweak.PSObject.Properties['conflicts']) {
+                    $selectedNow = Get-SelectedIds
+                    foreach ($otherId in @($checkedTweak.conflicts)) {
+                        if ($selectedNow -contains $otherId) {
+                            $other = $catalog.tweaks | Where-Object id -eq $otherId |
+                                Select-Object -First 1
+                            Add-Log ("⚔ Conflict: '{0}' conflicts with selected '{1}' — pick one side; applying together will be refused." -f `
+                                $checkedTweak.name, $other.name) 'Warning'
+                        }
+                    }
+                }
+            })
             $cb.Add_Unchecked({ Update-SelectedCount })
             $desc = New-Object System.Windows.Controls.TextBlock
             $desc.Text = $tweak.description
+            if ($null -ne $tweak.PSObject.Properties['conflicts'] -and @($tweak.conflicts).Count -gt 0) {
+                $conflictNames = foreach ($otherId in @($tweak.conflicts)) {
+                    $other = $catalog.tweaks | Where-Object id -eq $otherId |
+                        Select-Object -First 1
+                    if ($other) { $other.name }
+                }
+                $desc.Text += "  ⚔ Conflicts with: $($conflictNames -join '; ')."
+            }
             $desc.TextWrapping = 'Wrap'
             $desc.Margin = '24,0,8,6'
             $desc.Foreground = $window.Resources['MutedBrush']
@@ -328,7 +436,7 @@ function Build-TweakList {
     }
     if ($visible.Count -eq 0) {
         $none = New-Object System.Windows.Controls.TextBlock
-        $none.Text = 'No tweaks match your search.'
+        $none.Text = Get-String 'NoMatch'
         $tweakPanel.Children.Add($none) | Out-Null
     }
     Update-SelectedCount
@@ -351,9 +459,55 @@ function Get-SelectedIds {
     @($script:CheckedState.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object Key)
 }
 
+
+function Get-RiskFilterValue {
+    $combo = Get-Control 'RiskFilter'
+    switch ($combo.SelectedIndex) {
+        1 { 'Low' } 2 { 'Medium' } 3 { 'High' } default { 'All' }
+    }
+}
+
+function Set-AOLanguage {
+    param([ValidateSet('EN','VI')][string]$Language)
+    $script:Language = $Language
+    (Get-Control 'LanguageButton').Content = Get-String 'LanguageButton'
+    (Get-Control 'ProfileLabel').Text = Get-String 'Profile'
+    (Get-Control 'SelectNone').Content = Get-String 'SelectNone'
+    (Get-Control 'SearchLabel').Text = Get-String 'Search'
+    $searchBox.ToolTip = Get-String 'SearchTip'
+    (Get-Control 'RefreshStateButton').Content = Get-String 'RefreshState'
+    (Get-Control 'UnlockDangerous').Content = Get-String 'Unlock'
+    (Get-Control 'AllowNoRestorePoint').Content = Get-String 'AllowNoRp'
+    (Get-Control 'PreviewButton').Content = Get-String 'Preview'
+    (Get-Control 'RestorePointButton').Content = Get-String 'CreateRp'
+    (Get-Control 'ApplyButton').Content = Get-String 'Apply'
+    (Get-Control 'UndoButton').Content = Get-String 'Undo'
+    (Get-Control 'SystemRestoreButton').Content = Get-String 'SystemRestore'
+    (Get-Control 'MaintenanceButton').Content = Get-String 'Maintenance'
+    (Get-Control 'ExportButton').Content = Get-String 'Export'
+    (Get-Control 'ImportButton').Content = Get-String 'Import'
+    (Get-Control 'BenchmarkButton').Content = Get-String 'Benchmark'
+    (Get-Control 'StartupButton').Content = Get-String 'Startup'
+    (Get-Control 'DnsButton').Content = Get-String 'Dns'
+    (Get-Control 'RestorePointsButton').Content = Get-String 'RestorePoints'
+    (Get-Control 'UpdateButton').Content = Get-String 'Update'
+    (Get-Control 'AdminWarning').Text = Get-String 'AdminWarning'
+    $combo = Get-Control 'RiskFilter'
+    $index = $combo.SelectedIndex
+    $combo.Items.Clear()
+    foreach ($item in @((Get-String 'RiskAll'), '🟢 Low', '🟡 Medium', '🔴 High')) {
+        $combo.Items.Add($item) | Out-Null
+    }
+    $combo.SelectedIndex = if ($index -ge 0) { $index } else { 0 }
+    Set-AOTheme -Light $script:LightTheme
+    Build-TweakList -Filter $searchBox.Text.Trim() -RiskFilter (Get-RiskFilterValue)
+}
+
 Build-TweakList
 Set-Profile 'Safe'   # Safe is the default; nothing riskier is pre-selected.
-Add-Log "⚡ Auto Optimize 2.0.0 ready — $($catalog.tweaks.Count) tweaks loaded. Default profile: 🛡️ Safe. Use 👀 Preview to see exactly what would change."
+Set-AOLanguage -Language 'EN'
+Add-Log "⚡ Auto Optimize 2.1.0 ready — $($catalog.tweaks.Count) tweaks loaded. Default profile: 🛡️ Safe. Use 👀 Preview to see exactly what would change."
+Add-Log '🔎 Tip: Refresh state marks tweaks that are already applied (✓ / ◐). Tweak names stay in English; use 🌐 VI for a Vietnamese interface.' 
 Add-Log '⏪ Applying always creates a verified System Restore point and a backup manifest first.'
 Add-Log '☠️ Dangerous tweaks are locked. Tick the unlock acknowledgement only if you understand the risks.' 'Warning'
 
@@ -367,7 +521,21 @@ Add-Log '☠️ Dangerous tweaks are locked. Tick the unlock acknowledgement onl
     foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $false }
     Update-SelectedCount
 })
-$searchBox.Add_TextChanged({ Build-TweakList -Filter $searchBox.Text.Trim() })
+$searchBox.Add_TextChanged({
+    Build-TweakList -Filter $searchBox.Text.Trim() -RiskFilter (Get-RiskFilterValue)
+})
+(Get-Control 'RiskFilter').Add_SelectionChanged({
+    Build-TweakList -Filter $searchBox.Text.Trim() -RiskFilter (Get-RiskFilterValue)
+})
+(Get-Control 'LanguageButton').Add_Click({
+    $next = if ($script:Language -eq 'EN') { 'VI' } else { 'EN' }
+    Set-AOLanguage -Language $next
+    if ($next -eq 'VI') {
+        Add-Log '🌐 Đã chuyển giao diện sang tiếng Việt. Tên và mô tả tweak vẫn giữ tiếng Anh.'
+    } else {
+        Add-Log '🌐 Interface language: English.'
+    }
+})
 (Get-Control 'UnlockDangerous').Add_Checked({
     $script:DangerousUnlocked = $true
     Add-Log '☠️ Dangerous tweaks unlocked. They always require a verified restore point.' 'Warning'
@@ -383,7 +551,10 @@ function Set-Busy {
     param([bool]$Busy)
     foreach ($name in 'PreviewButton','RestorePointButton','ApplyButton','UndoButton',
                       'SystemRestoreButton','MaintenanceButton','ProfileSafe','ProfileBalanced',
-                      'ProfileGaming','ProfileLightweight','SelectNone','UnlockDangerous') {
+                      'ProfileGaming','ProfileLightweight','SelectNone','UnlockDangerous',
+                      'ExportButton','ImportButton','BenchmarkButton','StartupButton',
+                      'DnsButton','RestorePointsButton','UpdateButton','RefreshStateButton',
+                      'LanguageButton','ThemeButton','RiskFilter') {
         (Get-Control $name).IsEnabled = -not $Busy
     }
     $window.Cursor = if ($Busy) { [System.Windows.Input.Cursors]::Wait } else { $null }
@@ -392,6 +563,7 @@ function Set-Busy {
 (Get-Control 'PreviewButton').Add_Click({
     $ids = Get-SelectedIds
     if ($ids.Count -eq 0) { Add-Log 'Nothing selected to preview.' 'Warning'; return }
+    Show-ConflictWarning -Conflicts (Get-SelectedConflicts)
     Set-Busy $true
     try {
         $progress.Value = 0
@@ -434,6 +606,16 @@ function Set-Busy {
         $msg += "`r`nNot automatically reversible: " +
                 (($irreversible | ForEach-Object name) -join '; ') +
                 ". Removed apps can be reinstalled from the Microsoft Store.`r`n"
+    }
+    $conflicts = Get-SelectedConflicts
+    if ($conflicts.Count -gt 0) {
+        Show-ConflictWarning -Conflicts $conflicts
+        $pairs = ($conflicts | ForEach-Object {
+            "'$($_.FirstName)' vs '$($_.SecondName)'" }) -join "`r`n"
+        [System.Windows.MessageBox]::Show(
+            "Conflicting tweaks are selected together:`r`n$pairs`r`n`r`nPick one side of each pair, then apply again.",
+            'Auto Optimize', 'OK', 'Warning') | Out-Null
+        return
     }
     $answer = [System.Windows.MessageBox]::Show($msg, 'Apply tweaks?', 'YesNo', 'Question')
     if ($answer -ne 'Yes') { Add-Log 'Apply cancelled by user.'; return }
@@ -548,6 +730,309 @@ function Set-Busy {
         Add-Log 'Maintenance started in a separate console window.'
     } catch { Add-Log "Could not start maintenance: $($_.Exception.Message)" 'Error' }
 })
+
+# ------------------------------------------------------- 2.1.0 tool buttons
+
+function Get-SelectedConflicts {
+    $ids = Get-SelectedIds
+    if ($ids.Count -eq 0) { return @() }
+    @(Get-AOTweakConflicts -TweakIds $ids -Catalog $catalog)
+}
+
+function Show-ConflictWarning {
+    param([object[]]$Conflicts)
+    foreach ($conflict in $Conflicts) {
+        Add-Log ("⚔ Conflict: '{0}' vs '{1}' — pick one side." -f `
+            $conflict.FirstName, $conflict.SecondName) 'Warning'
+    }
+}
+
+(Get-Control 'RefreshStateButton').Add_Click({
+    Set-Busy $true
+    try {
+        Add-Log '🔎 Checking which tweaks are already applied (reads current values only)...'
+        $states = @(Get-AOTweakState -Catalog $catalog)
+        $script:TweakStates = @{}
+        foreach ($state in $states) { $script:TweakStates[$state.Id] = $state.State }
+        Build-TweakList -Filter $searchBox.Text.Trim() -RiskFilter (Get-RiskFilterValue)
+        $applied = @($states | Where-Object { $_.State -eq 'Applied' }).Count
+        $partial = @($states | Where-Object { $_.State -eq 'PartiallyApplied' }).Count
+        Add-Log "✓ State check done: $applied applied, $partial partially applied, $($states.Count) total." 'Success'
+    } catch { Add-Log "State check failed: $($_.Exception.Message)" 'Error' }
+    finally { Set-Busy $false }
+})
+
+(Get-Control 'ExportButton').Add_Click({
+    $ids = Get-SelectedIds
+    if ($ids.Count -eq 0) { Add-Log 'Nothing selected to export.' 'Warning'; return }
+    $dialog = New-Object Microsoft.Win32.SaveFileDialog
+    $dialog.Filter = 'JSON selection (*.json)|*.json'
+    $dialog.FileName = 'auto-optimize-selection.json'
+    if ($dialog.ShowDialog()) {
+        try {
+            Export-AOSelection -Path $dialog.FileName -TweakIds $ids | Out-Null
+            Add-Log "💾 Exported $($ids.Count) tweak(s) to $($dialog.FileName)." 'Success'
+        } catch { Add-Log "Export failed: $($_.Exception.Message)" 'Error' }
+    }
+})
+
+(Get-Control 'ImportButton').Add_Click({
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog
+    $dialog.Filter = 'JSON selection (*.json)|*.json'
+    if (-not $dialog.ShowDialog()) { return }
+    try {
+        $imported = Import-AOSelection -Path $dialog.FileName -Catalog $catalog
+        foreach ($t in $catalog.tweaks) {
+            $script:CheckedState[$t.id] = ($imported.TweakIds -contains $t.id)
+        }
+        if (-not $script:DangerousUnlocked -and $imported.DangerousIds.Count -gt 0) {
+            foreach ($id in $imported.DangerousIds) { $script:CheckedState[$id] = $false }
+            Add-Log "🔒 $($imported.DangerousIds.Count) Dangerous tweak(s) in the file stayed locked and were not selected. Unlock Dangerous first, then import again." 'Warning'
+        }
+        if ($imported.UnknownIds.Count -gt 0) {
+            Add-Log "Ignored unknown tweak id(s): $($imported.UnknownIds -join ', ')" 'Warning'
+        }
+        Build-TweakList -Filter $searchBox.Text.Trim() -RiskFilter (Get-RiskFilterValue)
+        Show-ConflictWarning -Conflicts (Get-SelectedConflicts)
+        Add-Log "📂 Imported selection from $($dialog.FileName)." 'Success'
+    } catch { Add-Log "Import failed: $($_.Exception.Message)" 'Error' }
+})
+
+(Get-Control 'BenchmarkButton').Add_Click({
+    Set-Busy $true
+    try {
+        $saved = Save-AOBenchmarkSnapshot
+        $snap = $saved.Snapshot
+        Add-Log ("📊 Benchmark saved: {0}" -f $saved.Path) 'Success'
+        Add-Log ("RAM free {0}/{1} GB · processes {2} · running services {3} · disk free {4} GB · uptime {5} h · CPU load {6}%" -f `
+            $snap.ramFreeGB, $snap.ramTotalGB, $snap.processCount,
+            $snap.runningServiceCount, $snap.diskFreeGB, $snap.uptimeHours,
+            $snap.cpuLoadPercent)
+        if ($saved.Previous) {
+            $prev = $saved.Previous.Snapshot
+            Add-Log ("Delta vs previous snapshot: RAM free {0:+0.00;-0.00} GB · processes {1:+0;-0} · services {2:+0;-0} · disk free {3:+0.00;-0.00} GB" -f `
+                ($snap.ramFreeGB - $prev.ramFreeGB),
+                ($snap.processCount - $prev.processCount),
+                ($snap.runningServiceCount - $prev.runningServiceCount),
+                ($snap.diskFreeGB - $prev.diskFreeGB))
+        } else {
+            Add-Log 'First benchmark snapshot saved. Run it again after tweaking/rebooting to compare.'
+        }
+    } catch { Add-Log "Benchmark failed: $($_.Exception.Message)" 'Error' }
+    finally { Set-Busy $false }
+})
+
+function New-AODialog {
+    param([string]$Title, [int]$Width = 640, [int]$Height = 480)
+    $dialog = New-Object System.Windows.Window
+    $dialog.Title = $Title
+    $dialog.Width = $Width; $dialog.Height = $Height
+    $dialog.WindowStartupLocation = 'CenterOwner'
+    $dialog.Owner = $window
+    $dialog.Background = $window.Resources['BgBrush']
+    $dialog.Foreground = $window.Resources['FgBrush']
+    $grid = New-Object System.Windows.Controls.Grid
+    $grid.Margin = '14'
+    $grid.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition -Property @{ Height = 'Auto' }))
+    $grid.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition -Property @{ Height = '*' }))
+    $grid.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition -Property @{ Height = 'Auto' }))
+    $dialog.Content = $grid
+    [pscustomobject]@{ Window = $dialog; Grid = $grid }
+}
+
+function Add-AODialogLabel {
+    param($Dialog, [string]$Text)
+    $label = New-Object System.Windows.Controls.TextBlock
+    $label.Text = $Text; $label.TextWrapping = 'Wrap'
+    [System.Windows.Controls.Grid]::SetRow($label, 0)
+    $Dialog.Grid.Children.Add($label) | Out-Null
+}
+
+function Add-AODialogButtons {
+    param($Dialog, [object[]]$Buttons)
+    $panel = New-Object System.Windows.Controls.StackPanel
+    $panel.Orientation = 'Horizontal'; $panel.HorizontalAlignment = 'Right'
+    $panel.Margin = '0,10,0,0'
+    foreach ($button in $Buttons) {
+        $button.Padding = '14,7'; $button.Margin = '0,0,8,0'
+        $panel.Children.Add($button) | Out-Null
+    }
+    [System.Windows.Controls.Grid]::SetRow($panel, 2)
+    $Dialog.Grid.Children.Add($panel) | Out-Null
+}
+
+(Get-Control 'StartupButton').Add_Click({
+    Set-Busy $true
+    try {
+        $apps = @(Get-AOStartupApps)
+        if ($apps.Count -eq 0) {
+            [System.Windows.MessageBox]::Show('No startup apps found in the Run keys.',
+                'Auto Optimize', 'OK', 'Information') | Out-Null
+            return
+        }
+        $dialog = New-AODialog -Title '🚀 Startup manager' -Width 680 -Height 520
+        Add-AODialogLabel -Dialog $dialog -Text `
+            'Ticked = starts with Windows. Toggling only flips the StartupApproved flag; the original entry is never deleted. A restore point is created before changes.'
+        $scroll = New-Object System.Windows.Controls.ScrollViewer
+        $scroll.VerticalScrollBarVisibility = 'Auto'
+        $scroll.Margin = '0,10,0,0'
+        $stack = New-Object System.Windows.Controls.StackPanel
+        $rows = @()
+        foreach ($app in $apps) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content = "$($app.Name)  [$($app.Scope)]"
+            $cb.ToolTip = $app.Command
+            $cb.IsChecked = [bool]$app.Enabled
+            $cb.Margin = '4,3'
+            $stack.Children.Add($cb) | Out-Null
+            $rows += [pscustomobject]@{ App = $app; CheckBox = $cb }
+        }
+        $scroll.Content = $stack
+        [System.Windows.Controls.Grid]::SetRow($scroll, 1)
+        $dialog.Grid.Children.Add($scroll) | Out-Null
+        $applyBtn = New-Object System.Windows.Controls.Button
+        $applyBtn.Content = 'Apply startup changes'
+        $cancelBtn = New-Object System.Windows.Controls.Button
+        $cancelBtn.Content = 'Cancel'
+        Add-AODialogButtons -Dialog $dialog -Buttons @($applyBtn, $cancelBtn)
+        $script:StartupChanges = @()
+        $applyBtn.Add_Click({
+            $script:StartupChanges = @($rows | Where-Object {
+                [bool]$_.CheckBox.IsChecked -ne [bool]$_.App.Enabled })
+            $dialog.Window.Close()
+        })
+        $cancelBtn.Add_Click({ $dialog.Window.Close() })
+        $dialog.Window.ShowDialog() | Out-Null
+
+        if ($script:StartupChanges.Count -eq 0) {
+            Add-Log 'Startup manager: no changes.'
+            return
+        }
+        $answer = [System.Windows.MessageBox]::Show(
+            "Change $($script:StartupChanges.Count) startup app(s)? A restore point will be created first.",
+            'Startup manager', 'YesNo', 'Question')
+        if ($answer -ne 'Yes') { return }
+        $rp = New-AORestorePoint -OnLog $script:OnLog
+        if (-not $rp.Success) {
+            Add-Log "Startup changes stopped: $($rp.Message)" 'Error'
+            return
+        }
+        foreach ($change in $script:StartupChanges) {
+            try {
+                $enabled = [bool]$change.CheckBox.IsChecked
+                Set-AOStartupAppEnabled -Name $change.App.Name `
+                    -Scope $change.App.Scope -Enabled $enabled | Out-Null
+                Add-Log "🚀 Startup '$($change.App.Name)' ($($change.App.Scope)) -> $(if ($enabled) { 'enabled' } else { 'disabled' })." 'Success'
+            } catch {
+                Add-Log "Startup '$($change.App.Name)' failed: $($_.Exception.Message)" 'Error'
+            }
+        }
+    } catch { Add-Log "Startup manager failed: $($_.Exception.Message)" 'Error' }
+    finally { Set-Busy $false }
+})
+
+(Get-Control 'DnsButton').Add_Click({
+    Set-Busy $true
+    try {
+        Add-Log '🌐 Testing DNS server latency (ICMP ping)...'
+        $results = @(Test-AODnsLatency)
+        foreach ($r in $results) {
+            Add-Log ("  {0} {1}: {2}" -f $r.Name, $r.Address,
+                $(if ($r.Reachable) { "$($r.LatencyMs) ms" } else { 'no reply' }))
+        }
+        $dialog = New-AODialog -Title '🌐 DNS picker' -Width 560 -Height 440
+        Add-AODialogLabel -Dialog $dialog -Text `
+            'Pick a DNS server for the active adapter(s). Administrator rights are required. The previous DNS configuration is backed up to a manifest first; Automatic restores DHCP DNS.'
+        $list = New-Object System.Windows.Controls.ListBox
+        $list.Margin = '0,10,0,0'
+        $options = @([pscustomobject]@{ Label = 'Automatic (DHCP)'; Address = $null })
+        foreach ($r in $results | Where-Object { $_.Name -in 'Cloudflare','Google','Quad9' }) {
+            $latency = if ($r.Reachable) { "$($r.LatencyMs) ms" } else { 'no reply' }
+            $options += [pscustomobject]@{
+                Label = "$($r.Name) — $($r.Address)  ($latency)"; Address = $r.Address }
+        }
+        foreach ($option in $options) { $list.Items.Add($option.Label) | Out-Null }
+        $list.SelectedIndex = 0
+        [System.Windows.Controls.Grid]::SetRow($list, 1)
+        $dialog.Grid.Children.Add($list) | Out-Null
+        $applyBtn = New-Object System.Windows.Controls.Button
+        $applyBtn.Content = 'Apply DNS'
+        $cancelBtn = New-Object System.Windows.Controls.Button
+        $cancelBtn.Content = 'Cancel'
+        Add-AODialogButtons -Dialog $dialog -Buttons @($applyBtn, $cancelBtn)
+        $script:PickedDns = $null
+        $applyBtn.Add_Click({
+            if ($list.SelectedIndex -ge 0) { $script:PickedDns = $options[$list.SelectedIndex] }
+            $dialog.Window.Close()
+        })
+        $cancelBtn.Add_Click({ $dialog.Window.Close() })
+        $dialog.Window.ShowDialog() | Out-Null
+
+        if (-not $script:PickedDns) { Add-Log 'DNS picker cancelled.'; return }
+        if ($null -eq $script:PickedDns.Address) {
+            Reset-AODnsServer | Out-Null
+            Add-Log '🌐 DNS reset to Automatic (DHCP) on active adapters.' 'Success'
+        } else {
+            $result = Set-AODnsServer -ServerAddresses @($script:PickedDns.Address)
+            Add-Log "🌐 DNS set to $($script:PickedDns.Address). Previous configuration backed up: $($result.ManifestPath)" 'Success'
+        }
+    } catch { Add-Log "DNS picker failed: $($_.Exception.Message)" 'Error' }
+    finally { Set-Busy $false }
+})
+
+(Get-Control 'RestorePointsButton').Add_Click({
+    $dialog = New-AODialog -Title '⏪ Restore Point manager' -Width 680 -Height 480
+    Add-AODialogLabel -Dialog $dialog -Text `
+        'Existing System Restore points, newest first. Creating one needs administrator rights; Windows normally allows one new point per 24 hours.'
+    $list = New-Object System.Windows.Controls.ListBox
+    $list.Margin = '0,10,0,0'
+    [System.Windows.Controls.Grid]::SetRow($list, 1)
+    $dialog.Grid.Children.Add($list) | Out-Null
+    $refreshList = {
+        $list.Items.Clear()
+        $points = @(Get-AORestorePoints)
+        if ($points.Count -eq 0) {
+            $list.Items.Add('(no restore points found)') | Out-Null
+        }
+        foreach ($point in $points) {
+            $list.Items.Add("#$($point.SequenceNumber)  $($point.CreationTime)  —  $($point.Description)") | Out-Null
+        }
+    }
+    & $refreshList
+    $createBtn = New-Object System.Windows.Controls.Button
+    $createBtn.Content = 'Create new'
+    $openBtn = New-Object System.Windows.Controls.Button
+    $openBtn.Content = 'Open System Restore'
+    $closeBtn = New-Object System.Windows.Controls.Button
+    $closeBtn.Content = 'Close'
+    Add-AODialogButtons -Dialog $dialog -Buttons @($createBtn, $openBtn, $closeBtn)
+    $createBtn.Add_Click({
+        $rp = New-AORestorePoint -OnLog $script:OnLog
+        [System.Windows.MessageBox]::Show($rp.Message, 'Auto Optimize', 'OK',
+            $(if ($rp.Success) { 'Information' } else { 'Warning' })) | Out-Null
+        & $refreshList
+    })
+    $openBtn.Add_Click({
+        try { Start-Process "$env:SystemRoot\System32\rstrui.exe" }
+        catch { Add-Log "Could not open System Restore: $($_.Exception.Message)" 'Error' }
+    })
+    $closeBtn.Add_Click({ $dialog.Window.Close() })
+    $dialog.Window.ShowDialog() | Out-Null
+})
+
+(Get-Control 'UpdateButton').Add_Click({
+    Set-Busy $true
+    try {
+        Add-Log '🔄 Checking GitHub Releases for updates (notify only, nothing is installed)...'
+        $update = Test-AOUpdate
+        Add-Log $update.Message $(if ($update.UpdateAvailable) { 'Warning' } else { 'Info' })
+        if ($update.ReleaseUrl) { Add-Log "Release page: $($update.ReleaseUrl)" }
+        [System.Windows.MessageBox]::Show($update.Message, 'Auto Optimize', 'OK',
+            'Information') | Out-Null
+    } catch { Add-Log "Update check failed: $($_.Exception.Message)" 'Error' }
+    finally { Set-Busy $false }
+})
+
 
 if ($PreviewOnly) {
     Add-Log 'Preview-only mode: Apply is disabled for this session.'
