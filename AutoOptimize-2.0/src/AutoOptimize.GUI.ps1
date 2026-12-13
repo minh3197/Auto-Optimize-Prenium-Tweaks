@@ -45,7 +45,16 @@ $xaml = @"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="⚡ Auto Optimize 2.1.0" Width="1080" Height="760" MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource FgBrush}"
-        FontFamily="Segoe UI" FontSize="13">
+        FontFamily="Segoe UI" FontSize="13" Opacity="0">
+  <Window.Triggers>
+    <EventTrigger RoutedEvent="Window.Loaded">
+      <BeginStoryboard>
+        <Storyboard>
+          <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.35"/>
+        </Storyboard>
+      </BeginStoryboard>
+    </EventTrigger>
+  </Window.Triggers>
   <Window.Resources>
     <SolidColorBrush x:Key="BgBrush" Color="$bg"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="$surface"/>
@@ -61,6 +70,28 @@ $xaml = @"
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+      <Setter Property="RenderTransform">
+        <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1"/></Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Trigger.EnterActions><BeginStoryboard><Storyboard>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.04" Duration="0:0:0.12"/>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.04" Duration="0:0:0.12"/>
+          </Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.12"/>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.12"/>
+          </Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+        <Trigger Property="IsPressed" Value="True">
+          <Trigger.EnterActions><BeginStoryboard><Storyboard>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="0.97" Duration="0:0:0.08"/>
+            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="0.97" Duration="0:0:0.08"/>
+          </Storyboard></BeginStoryboard></Trigger.EnterActions>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
@@ -288,9 +319,27 @@ function Add-Log {
     [System.Windows.Threading.Dispatcher]::PushFrame($frame)
 }
 $script:OnLog = { param($line, $level) Add-Log $line $level }
+function Invoke-AOFadeIn {
+    param([Parameter(Mandatory)]$Element, [double]$Milliseconds = 220)
+    try {
+        $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $anim.From = 0.25; $anim.To = 1
+        $anim.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds($Milliseconds))
+        $Element.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $anim)
+    } catch { $Element.Opacity = 1 }
+}
+function Set-AOProgressSmooth {
+    param([double]$Percent)
+    try {
+        $anim = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $anim.From = $progress.Value; $anim.To = $Percent
+        $anim.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(250))
+        $progress.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $anim)
+    } catch { $progress.Value = $Percent }
+}
 $script:OnProgress = {
     param($current, $total, $name)
-    $progress.Value = if ($total -gt 0) { [math]::Round(100 * $current / $total) } else { 0 }
+    Set-AOProgressSmooth -Percent $(if ($total -gt 0) { [math]::Round(100 * $current / $total) } else { 0 })
     $progressText.Text = "$current / $total - $name"
     Add-Log "[$current/$total] $name"
 }
@@ -452,6 +501,7 @@ function Set-Profile {
     }
     Add-Log "Profile '$Profile' selected: $($ids.Count) tweak(s). Review the list before applying."
     Update-SelectedCount
+    Invoke-AOFadeIn -Element $tweakPanel
 }
 
 function Get-SelectedIds {
