@@ -20,7 +20,7 @@
 ## Release train
 
 ### ✅ 2.0 — Foundation (done)
-191 tweaks, locked Dangerous (Advanced) category, mandatory verified
+637 tweaks, locked Dangerous (Advanced) category, mandatory verified
 System Restore Point, backup manifest + undo, dark/light GUI, EN catalog.
 
 ### ✅ 2.1 — Trust & tools (done, awaiting real-Windows test)
@@ -59,6 +59,8 @@ Restore Point manager, update checker, CLI mode.
 - **Gate:** profiles contain no conflicts and no Dangerous tweaks
 
 ### 🧠 2.5 — Smart features
+- Smart Scan + Cache report (local, unreleased): hardware-aware profile
+  recommendation and read-only cache size report, emoji console output
 - Smart Scan: hardware-aware recommendations with reasons, never auto-apply
 - Focus Session: temporary quiet mode with exact state restore
 - Health score on Overview (clearly labelled as a reference indicator)

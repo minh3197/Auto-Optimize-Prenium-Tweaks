@@ -9,14 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Catalog expansion to 637 tweaks** (+169 in the latest local batch,
+  still version 2.1.0): input, shell/visual, Explorer navigation-pane
+  cleanup, privacy, Edge/Office background controls, network, power
+  settings (wake timers, display/sleep timeouts, CPU min/max state,
+  cooling policy, lid close, disk/WLAN power), Auto HDR/VRR, 29 more
+  services, 24 scheduled tasks, 22 Appx removals and 8 more locked
+  Dangerous entries (60 total). Profiles: Safe 19,
+  Balanced 137, Gaming 62,
+  Lightweight 354; 190 tweaks are manual-only.
+  Power-setting allowlist extended in engine and validator (values are
+  percent, enum, or seconds). Prepared locally; not yet tested on real
+  Windows and not yet pushed to GitHub.
+- **Smart Scan** (`Get-AOSmartScan`): hardware-aware profile
+  recommendation with reasons and suggested tweak ids; selects the
+  profile for review, never auto-applies, never recommends Dangerous.
+- **Cache report** (`Get-AOCacheReport`): read-only size report for
+  temp, Windows Update, Delivery Optimization, thumbnail/icon,
+  crash-dump and DirectX/NVIDIA/AMD/Intel shader caches.
+- **Catalog expansion to 468 tweaks** (+188, still version 2.1.0): input
+  latency, shell/visual, Explorer, privacy consent defaults, network,
+  32 more services, 22 scheduled tasks, Edge/Office background controls,
+  15 more Appx removals and 18 more locked Dangerous entries (52 total).
+  Profiles: Safe 18, Balanced 109, Gaming 48, Lightweight 252; 152 tweaks
+  are manual-only. Prepared locally; not yet tested on real Windows.
 - **Already-applied detection** (`Get-AOTweakState`): Applied /
   PartiallyApplied / NotApplied / Unknown per tweak, shown as ✓ / ◐
   badges in the GUI after **Refresh state**.
-- **Conflict detection:** catalog `conflicts` field (12 symmetric pairs),
+- **Conflict detection:** catalog `conflicts` field (29 symmetric pairs),
   GUI warnings on selection, engine refuses conflicting applies and
   warns on dry-run. Gaming now selects Ultimate Performance only, and
   the Copilot/Cortana app removals are manual-only, so no profile
-  contains a conflict pair (Gaming 24, Lightweight 95).
+  contains a conflict pair (Safe 18, Balanced 109, Gaming 48, Lightweight 252).
 - **Risk filter** (All/Low/Medium/High) combined with search.
 - **Export/import selection** JSON from the GUI and CLI; unknown ids are
   skipped with a log line, imported Dangerous tweaks stay locked.

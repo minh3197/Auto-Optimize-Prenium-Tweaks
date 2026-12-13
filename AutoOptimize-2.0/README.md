@@ -17,7 +17,7 @@
 Windows 11, with a graphical interface, reversible changes, and safety
 guardrails first.
 
-Auto Optimize applies **191 tweaks** from a declarative catalog
+Auto Optimize applies **637 tweaks** from a declarative catalog
 (`src/tweaks.json`): Game Mode and input latency, power plans, visual
 effects, Explorer/shell cleanup, advertising and suggestion toggles,
 privacy and telemetry controls, Edge background features, individually
@@ -25,7 +25,7 @@ selected services and scheduled tasks, per-app debloat (Appx), Storage
 Sense, old temporary-file cleanup, and DNS cache flushing. Every change
 can be previewed before it is applied and is recorded so it can be
 rolled back. A separate locked **☠️ Dangerous (Advanced)** section holds
-34 high-risk tweaks for advanced users only (see below).
+60 high-risk tweaks for advanced users only (see below).
 
 > 💬 **Honest expectations:** Auto Optimize does **not** promise any quantified
 > FPS or performance gain. Effects depend on your hardware, drivers, and
@@ -97,6 +97,13 @@ No installer is required; the tool runs from the folder you extracted it to.
   one, open System Restore.
 - 🔄 **Update checker** — notify-only check against GitHub Releases;
   nothing is ever auto-installed.
+- 🧠 **Smart Scan** — hardware-aware profile recommendation with reasons
+  (RAM, disk type, laptop/desktop, GPU, refresh rate, startup count,
+  Restore Points). Selects a profile for review; never auto-applies and
+  never recommends Dangerous tweaks.
+- 🧹 **Cache report** — read-only size report for temp, Windows Update,
+  Delivery Optimization, thumbnail/icon, crash-dump and GPU shader caches
+  (DirectX/NVIDIA/AMD/Intel). Deletes nothing.
 - ⌨️ **CLI mode** — `src/AutoOptimize.CLI.ps1 -Profile Gaming -Preview`,
   `-Apply`, `-TweakIds`, `-ImportSelection`, `-ExportSelection`,
   `-ListState`, `-Benchmark`, `-CheckUpdate`. Dangerous tweaks need
@@ -110,10 +117,10 @@ selection before anything is applied.
 
 | Profile | Intent |
 | --- | --- |
-| 🛡️ **Safe** (15 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
-| ⚖️ **Balanced** (58 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
-| 🎮 **Gaming** (24 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate Performance power plan, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
-| 🪶 **Lightweight** (95 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
+| 🛡️ **Safe** (19 tweaks, default) | Low-risk settings only: Game Mode, background capture off, transparency off, faster menus, advertising ID / suggestions / activity history off, Search highlights off, Storage Sense, startup-delay removal, DNS flush. Suitable for most machines. |
+| ⚖️ **Balanced** (137 tweaks) | Adds High Performance power plan, mouse-acceleration and keyboard-repeat tuning, Cortana/Widgets/Bing search off, Start recommendations off, basic telemetry minimum, Copilot/Recall off, Edge sidebar/shopping/background off, clipboard and typing-insight privacy, Delivery Optimization LAN-only, temp cleanup (>7 days), and clearly-described optional services. |
+| 🎮 **Gaming** (62 tweaks) | Focused set: Game Mode, capture and Game Bar panel off, Ultimate Performance power plan, optional HAGS (restart required; can help, hurt, or do nothing depending on GPU/driver), mouse acceleration off, fast keyboard repeat, Sticky/Filter/Mouse Keys prompts off, foreground-lock removal, background apps off. |
+| 🪶 **Lightweight** (354 tweaks) | Broadest set for reducing background load: visual-effects performance preset, background apps and OneDrive sync off, Store auto-updates off, many optional services and telemetry/maintenance scheduled tasks, selected per-app debloat, and optional hibernation disable (also disables Fast Startup). Review each item before applying — this profile removes several pre-installed apps. |
 
 Individual categories available across profiles include:
 
@@ -130,15 +137,15 @@ Individual categories available across profiles include:
   disabled in bulk.
 - 🕒 **Scheduled tasks:** telemetry, feedback, diagnostics and maintenance
   tasks, each individually selectable.
-- 🧹 **Debloat:** 37 Appx packages (Teams, Outlook, Copilot, Spotify,
+- 🧹 **Debloat:** 86 Appx packages (Teams, Outlook, Copilot, Spotify,
   Disney+, Candy Crush, Xbox, Skype, Maps, Clipchamp, …), each selected
   individually; nothing is removed in bulk.
-- ☠️ **Dangerous (Advanced):** 34 high-risk tweaks, locked by default
+- ☠️ **Dangerous (Advanced):** 60 high-risk tweaks, locked by default
   (next section).
 
 ## ☠️ Dangerous (Advanced) tweaks
 
-The **⚠️ Dangerous (Advanced)** category holds 34 high-risk tweaks:
+The **⚠️ Dangerous (Advanced)** category holds 60 high-risk tweaks:
 fullscreen-optimizations and MPO off, network throttling /
 SystemResponsiveness / Win32PrioritySeparation, MMCSS and csrss priority,
 power throttling, core parking, USB selective suspend and PCIe link-state

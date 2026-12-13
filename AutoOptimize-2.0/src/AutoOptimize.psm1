@@ -36,9 +36,16 @@ $script:SupportedCommands = @('flushDns', 'cleanTemp', 'disableHibernation',
 # elements. The catalog can only reference these; arbitrary commands,
 # power settings or BCD elements from JSON are rejected.
 $script:AllowedPowerSettings = @{
-    '54533251-82be-4824-96c1-47b60b740d00' = @('0cc5b647-c1df-4637-891a-dec35c318583') # processor / core parking min cores
+    # processor: core parking min cores, min/max state, cooling policy
+    '54533251-82be-4824-96c1-47b60b740d00' = @('0cc5b647-c1df-4637-891a-dec35c318583','893dee8e-2bef-41e0-89c6-b55d0929964c','bc5038f7-23e0-4960-96da-33abaf5935ec','94d3a615-a899-4ac5-ae2b-e4d8f634367f')
     '2a737441-1930-4402-8d77-b2bebba308a3' = @('48e6b7a6-50f5-4782-a5dd-921323c3a57') # USB selective suspend
     '501a4d13-42af-4429-9fd1-a8218c268e20' = @('ee12f906-d277-404b-b6da-e5fa1a576df5') # PCIe link state
+    # sleep: sleep timeout, wake timers
+    '238c9fa8-0aad-41ed-83f4-97be242c8f20' = @('29f6c1db-86da-48c5-9fdb-f2b67b1f44da','bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d')
+    '7516b95f-f776-4464-8c53-06167f40cc99' = @('3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e') # display timeout
+    '4f971e89-eebd-4455-a8de-9e59040e7347' = @('5ca83367-6e45-459f-a27b-476b1d01c936') # lid close action
+    '0012ee47-9041-4b5d-9b77-535fba8b1442' = @('6738e2c4-e8a5-4a42-b16a-e040e769756e') # hard disk timeout
+    '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1' = @('12bbebe6-58d6-4636-95bb-3217ef867c1a') # WLAN power saving
 }
 $script:AllowedBcdElements = @('disabledynamictick', 'useplatformclock')
 $script:PowerSchemes = @{
@@ -1259,6 +1266,214 @@ function Invoke-AOMaintenance {
     }
 }
 
+# --------------------------------------------------------------- system audit
+
+function Get-AOSystemAudit {
+    <# Read-only audit: display refresh rate, GPUs (vendor branch), RAM,
+       disk free space and Restore Point status. Changes nothing. #>
+    $lines = [System.Collections.Generic.List[string]]::new()
+    try {
+        foreach ($gpu in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) {
+            $branch = if ($gpu.Name -match 'NVIDIA|GeForce|RTX|GTX|Quadro') { 'NVIDIA (discrete)' }
+                      elseif ($gpu.Name -match 'AMD|Radeon') { 'AMD (integrated or discrete)' }
+                      elseif ($gpu.Name -match 'Intel|Arc|Iris|UHD') { 'Intel (integrated or Arc)' }
+                      else { 'Unknown / virtual (generic tweaks only)' }
+            $lines.Add("🎮 GPU: $($gpu.Name) — branch: $branch; driver $($gpu.DriverVersion)")
+            if ($gpu.CurrentRefreshRate) {
+                $hz = [int]$gpu.CurrentRefreshRate
+                $lines.Add("🖥️ Display: $($gpu.CurrentHorizontalResolution)x$($gpu.CurrentVerticalResolution) @ $hz Hz")
+                if ($hz -le 60) {
+                    $lines.Add('⚠️ Refresh rate is 60 Hz or lower. If your monitor supports 120/144/165/240 Hz, raise it in Windows Settings > System > Display > Advanced display.')
+                }
+            }
+        }
+    } catch { $lines.Add("🎮 GPU audit unavailable: $($_.Exception.Message)") }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        $totalGb = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
+        $freeGb = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
+        $lines.Add("🧠 RAM: $freeGb / $totalGb GB free")
+        if ($totalGb -le 8) { $lines.Add('⚠️ 8 GB RAM or less: prefer Safe/Balanced, keep background apps minimal, integrated GPU shares this RAM.') }
+    } catch { }
+    try {
+        foreach ($disk in @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)) {
+            $free = [math]::Round($disk.FreeSpace / 1GB); $size = [math]::Round($disk.Size / 1GB)
+            $lines.Add("💾 Disk $($disk.DeviceID) $free / $size GB free")
+            if ($size -gt 0 -and ($free / $size) -lt 0.1) { $lines.Add("⚠️ Disk $($disk.DeviceID) is over 90% full; Windows and games slow down when the system drive is nearly full.") }
+        }
+    } catch { }
+    try {
+        $rp = @(Get-AORestorePoints)
+        $lines.Add("⏪ Restore Points available: $($rp.Count)")
+        if ($rp.Count -eq 0) { $lines.Add('⚠️ No Restore Point exists yet. Create one before applying tweaks.') }
+    } catch { $lines.Add('⏪ Restore Point status could not be read (admin rights may be needed).') }
+    return $lines.ToArray()
+}
+
+
+# --------------------------------------------------------------- RAM + ping tools
+
+function Get-AOTopMemoryProcesses {
+    <# Read-only: top processes by working set, grouped by name. #>
+    param([int]$Top = 15)
+    Get-Process -ErrorAction SilentlyContinue |
+        Group-Object ProcessName |
+        ForEach-Object {
+            [pscustomobject]@{
+                Name = $_.Name
+                Count = $_.Count
+                MemoryMB = [math]::Round((($_.Group | Measure-Object WorkingSet64 -Sum).Sum) / 1MB)
+            }
+        } |
+        Sort-Object MemoryMB -Descending |
+        Select-Object -First $Top
+}
+
+function Test-AOPing {
+    <# Read-only ping/jitter check: gateway, Cloudflare, Google. #>
+    param([int]$Count = 4)
+    $targets = [System.Collections.Generic.List[string]]::new()
+    try {
+        $gw = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+            Sort-Object RouteMetric | Select-Object -First 1 -ExpandProperty NextHop
+        if ($gw -and $gw -ne '0.0.0.0') { $targets.Add($gw) }
+    } catch { }
+    $targets.Add('1.1.1.1'); $targets.Add('8.8.8.8')
+    $results = foreach ($target in $targets) {
+        try {
+            $replies = @(Test-Connection -ComputerName $target -Count $Count -ErrorAction Stop)
+            $times = @($replies | ForEach-Object { $_.ResponseTime })
+            $avg = [math]::Round(($times | Measure-Object -Average).Average, 1)
+            $jitter = if ($times.Count -gt 1) {
+                [math]::Round((($times | Measure-Object -Maximum).Maximum -
+                               ($times | Measure-Object -Minimum).Minimum), 1)
+            } else { 0 }
+            [pscustomobject]@{ Target = $target; AverageMs = $avg; JitterMs = $jitter; Lost = ($Count - $times.Count) }
+        } catch {
+            [pscustomobject]@{ Target = $target; AverageMs = $null; JitterMs = $null; Lost = $Count }
+        }
+    }
+    return $results
+}
+
+
+# --------------------------------------------------------------- cache report
+
+function Get-AOFolderSizeMB {
+    param([string]$Path, [string]$Filter = '*')
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return $null }
+    try {
+        $sum = (Get-ChildItem -LiteralPath $Path -Filter $Filter -File -Recurse -Force -ErrorAction SilentlyContinue |
+            Measure-Object Length -Sum).Sum
+        if ($null -eq $sum) { $sum = 0 }
+        return [math]::Round($sum / 1MB, 1)
+    } catch { return $null }
+}
+
+function Get-AOCacheReport {
+    <# Read-only size report for well-known caches. Deletes nothing;
+       the user decides what to clean (Storage Sense / Disk Cleanup). #>
+    $items = @(
+        @{ Label = '🗑️ User temp files';        Path = $env:TEMP }
+        @{ Label = '🗑️ Windows temp files';     Path = "$env:SystemRoot\Temp" }
+        @{ Label = '🔄 Windows Update download cache'; Path = "$env:SystemRoot\SoftwareDistribution\Download" }
+        @{ Label = '📦 Delivery Optimization cache';   Path = "$env:SystemRoot\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache" }
+        @{ Label = '🖼️ Thumbnail/icon caches';  Path = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"; Filter = '*cache*.db' }
+        @{ Label = '💥 App crash dumps';        Path = "$env:LOCALAPPDATA\CrashDumps" }
+        @{ Label = '💥 Windows minidumps';      Path = "$env:SystemRoot\Minidump" }
+        @{ Label = '🎮 DirectX shader cache';   Path = "$env:LOCALAPPDATA\D3DSCache" }
+        @{ Label = '🟢 NVIDIA DX shader cache'; Path = "$env:LOCALAPPDATA\NVIDIA\DXCache" }
+        @{ Label = '🟢 NVIDIA GL shader cache'; Path = "$env:LOCALAPPDATA\NVIDIA\GLCache" }
+        @{ Label = '🔴 AMD DX shader cache';    Path = "$env:LOCALAPPDATA\AMD\DxCache" }
+        @{ Label = '🔴 AMD GL shader cache';    Path = "$env:LOCALAPPDATA\AMD\GLCache" }
+        @{ Label = '🔵 Intel shader cache';     Path = "$env:LOCALAPPDATA\Intel\ShaderCache" }
+    )
+    $results = foreach ($item in $items) {
+        $filter = if ($item.Filter) { $item.Filter } else { '*' }
+        $size = Get-AOFolderSizeMB -Path $item.Path -Filter $filter
+        [pscustomobject]@{ Label = $item.Label; Path = $item.Path; SizeMB = $size }
+    }
+    return $results
+}
+
+# --------------------------------------------------------------- smart scan
+
+function Get-AOSmartScan {
+    <# Hardware-aware recommendations with reasons. Read-only: never
+       applies anything and never recommends Dangerous tweaks. #>
+    $info = Get-AOSystemInfo
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $suggested = [System.Collections.Generic.List[string]]::new()
+    $profile = 'Balanced'
+
+    $isLaptop = $false
+    try { $isLaptop = [bool](Get-CimInstance Win32_Battery -ErrorAction Stop) } catch { }
+    $diskType = 'Unknown'
+    try {
+        $physical = Get-PhysicalDisk -ErrorAction Stop | Select-Object -First 1
+        if ($physical.MediaType) { $diskType = [string]$physical.MediaType }
+    } catch { }
+    $gpuNames = @()
+    $refresh = 0
+    try {
+        $gpus = @(Get-CimInstance Win32_VideoController -ErrorAction Stop)
+        $gpuNames = @($gpus | ForEach-Object { $_.Name })
+        $refresh = ($gpus | Measure-Object CurrentRefreshRate -Maximum).Maximum
+    } catch { }
+    $hasDiscreteGpu = [bool]($gpuNames -match 'NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc')
+    $startupEnabled = 0
+    try { $startupEnabled = @(Get-AOStartupApps | Where-Object { $_.Enabled }).Count } catch { }
+    $restorePoints = 0
+    try { $restorePoints = @(Get-AORestorePoints).Count } catch { }
+
+    $lines.Add("🧠 Smart Scan: $($info.OSName) build $($info.Build), $($info.CPU), RAM $($info.RAMFreeGB)/$($info.RAMTotalGB) GB free, disk $diskType $($info.DiskFreeGB)/$($info.DiskTotalGB) GB free.")
+    if ($gpuNames.Count) { $lines.Add("🎮 GPU: $($gpuNames -join '; ') @ $refresh Hz") }
+    if ($isLaptop) { $lines.Add('🔋 Laptop detected: battery-friendly choices preferred over Ultimate Performance.') }
+
+    if ($info.RAMTotalGB -le 8) {
+        $profile = 'Lightweight'
+        $lines.Add('⚠️ 8 GB RAM or less: Lightweight profile recommended; background apps and Edge tabs hurt the most here.')
+        foreach ($id in 'edge-sleeping-tabs-on','background-apps-off','widgets-off','copilot-off','transparency-off') { $suggested.Add($id) }
+    } elseif ($hasDiscreteGpu -and $info.RAMTotalGB -ge 16 -and -not $isLaptop) {
+        $profile = 'Gaming'
+        $lines.Add('🎮 Discrete GPU + 16 GB+ RAM desktop: Gaming profile recommended.')
+        foreach ($id in 'game-mode','game-bar-capture-off','mouse-acceleration-off','cooling-policy-active','wlan-power-max-performance') { $suggested.Add($id) }
+    } else {
+        $lines.Add('⚖️ Balanced profile recommended for this machine.')
+        foreach ($id in 'game-mode','startup-delay-off','storage-sense-on','restore-point-frequency-anytime') { $suggested.Add($id) }
+    }
+    if ($diskType -match 'HDD') {
+        $lines.Add('💾 Mechanical HDD detected: indexing/temp churn is expensive; consider an SSD upgrade above all else.')
+        foreach ($id in 'svc-sysmain','thumbnail-cache-off','clean-temp-7d','storage-sense-on') {
+            if (-not $suggested.Contains($id)) { $suggested.Add($id) }
+        }
+    }
+    if ($isLaptop) {
+        foreach ($id in 'processor-min-state-5','wake-timers-important-only','display-timeout-10min') {
+            if (-not $suggested.Contains($id)) { $suggested.Add($id) }
+        }
+    }
+    if ($refresh -and $refresh -le 60) {
+        $lines.Add('🖥️ Display is at 60 Hz or lower. If the monitor supports more, raise it in Settings > System > Display > Advanced display before chasing FPS tweaks.')
+    }
+    if ($startupEnabled -gt 10) {
+        $lines.Add("🚀 $startupEnabled startup apps are enabled. Open Startup manager and disable what you do not need at sign-in.")
+    }
+    if ($restorePoints -eq 0) {
+        $lines.Add('⏪ No Restore Point exists yet. Create one before applying anything.')
+        if (-not $suggested.Contains('restore-point-frequency-anytime')) { $suggested.Add('restore-point-frequency-anytime') }
+    }
+    if ($info.DiskTotalGB -gt 0 -and ($info.DiskFreeGB / $info.DiskTotalGB) -lt 0.1) {
+        $lines.Add('💾 System drive is over 90% full. Run the Cache report tool and free space first; tweaks cannot fix a full disk.')
+    }
+    $lines.Add("🎛️ Recommended profile: $profile. Smart Scan only selects it for review - nothing is applied until you Preview and Apply yourself.")
+    [pscustomobject]@{
+        RecommendedProfile = $profile
+        Lines = $lines.ToArray()
+        SuggestedTweakIds = $suggested.ToArray()
+    }
+}
+
 Export-ModuleMember -Function @(
     'Test-AOAdmin','Get-AOSystemInfo','Get-AOCatalog','Get-AOTweaksForProfile',
     'Get-AOTweakPreview','New-AORestorePoint','Get-AOLatestRestorePoint',
@@ -1268,5 +1483,6 @@ Export-ModuleMember -Function @(
     'Save-AOBenchmarkSnapshot','Get-AOLatestBenchmarkSnapshot',
     'Get-AOStartupApps','Set-AOStartupAppEnabled','Get-AOActiveNetworkAdapters',
     'Test-AODnsLatency','Set-AODnsServer','Reset-AODnsServer',
-    'Get-AORestorePoints','Test-AOUpdate'
+    'Get-AORestorePoints','Test-AOUpdate','Get-AOSystemAudit','Get-AOTopMemoryProcesses','Test-AOPing',
+    'Get-AOCacheReport','Get-AOSmartScan'
 )

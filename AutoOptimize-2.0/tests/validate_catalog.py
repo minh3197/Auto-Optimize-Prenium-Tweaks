@@ -102,14 +102,35 @@ MIN_TWEAKS = 140
 # Allowlisted power settings: subgroup GUID -> setting GUIDs.
 # Must mirror $script:AllowedPowerSettings in src/AutoOptimize.psm1.
 ALLOWED_POWER_SETTINGS = {
+    # processor: core parking, min/max state, cooling policy
     "54533251-82be-4824-96c1-47b60b740d00": {
-        "0cc5b647-c1df-4637-891a-dec35c318583"
+        "0cc5b647-c1df-4637-891a-dec35c318583",
+        "893dee8e-2bef-41e0-89c6-b55d0929964c",
+        "bc5038f7-23e0-4960-96da-33abaf5935ec",
+        "94d3a615-a899-4ac5-ae2b-e4d8f634367f",
     },
     "2a737441-1930-4402-8d77-b2bebba308a3": {
         "48e6b7a6-50f5-4782-a5dd-921323c3a57"
     },
     "501a4d13-42af-4429-9fd1-a8218c268e20": {
         "ee12f906-d277-404b-b6da-e5fa1a576df5"
+    },
+    # sleep: sleep timeout, wake timers
+    "238c9fa8-0aad-41ed-83f4-97be242c8f20": {
+        "29f6c1db-86da-48c5-9fdb-f2b67b1f44da",
+        "bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d",
+    },
+    "7516b95f-f776-4464-8c53-06167f40cc99": {
+        "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e"
+    },
+    "4f971e89-eebd-4455-a8de-9e59040e7347": {
+        "5ca83367-6e45-459f-a27b-476b1d01c936"
+    },
+    "0012ee47-9041-4b5d-9b77-535fba8b1442": {
+        "6738e2c4-e8a5-4a42-b16a-e040e769756e"
+    },
+    "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1": {
+        "12bbebe6-58d6-4636-95bb-3217ef867c1a"
     },
 }
 ALLOWED_BCD_ELEMENTS = ("disabledynamictick", "useplatformclock")
@@ -276,10 +297,10 @@ def validate_action(reporter, action, where):
             elif field in action and (
                 isinstance(action[field], bool)
                 or not isinstance(action[field], int)
-                or not 0 <= action[field] <= 1000
+                or not 0 <= action[field] <= 86400
             ):
                 reporter.error(
-                    "%s: powerSetting %s must be an integer 0-1000, got %r"
+                    "%s: powerSetting %s must be an integer 0-86400 (percent, enum, or seconds), got %r"
                     % (where, field, action[field])
                 )
 
