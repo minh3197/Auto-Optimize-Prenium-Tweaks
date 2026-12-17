@@ -27,6 +27,9 @@ Import-Module (Join-Path $script:SrcDir 'AutoOptimize.psm1') -Force
 $catalog = Get-AOCatalog
 $info    = Get-AOSystemInfo
 $script:Language = 'EN'
+$script:AnimationsEnabled = $true
+$script:CurrentView = 'Dashboard'
+$script:RecentLog = @()
 
 # ------------------------------------------------------------ theme (system)
 $script:LightTheme = $true
@@ -35,12 +38,22 @@ try {
         -Name 'AppsUseLightTheme' -ErrorAction Stop
     $script:LightTheme = ($v -eq 1)
 } catch { }
+# One harmonized purple system in both modes: deep plum surfaces,
+# violet as the primary action color, lavender for accents/borders, and
+# muted orchid/indigo glows. Semantic colors are softened toward plum so
+# warnings and risk levels stay distinguishable without clashing.
 if ($script:LightTheme) {
-    $bg = '#F5F0FF'; $surface = '#B8FFFFFF'; $fg = '#241433'; $muted = '#6D5A85'; $border = '#99C4B5FD'; $accent = '#7C3AED'
-    $glass = '#99FFFFFF'; $console = '#CC1E1430'; $sidebar = '#E62A1545'
+    $bg = '#F7F3FF'; $surface = '#CCFFFFFF'; $fg = '#2A1B3D'; $muted = '#66547F'; $border = '#8FB7A6E8'; $accent = '#6D43C6'
+    $glass = '#A6FFFFFF'; $console = '#E626183B'; $sidebar = '#F02B1D42'
+    $primary = '#7550C8'; $primaryBorder = '#9B7ED9'; $navIdle = '#664A356E'; $navBorder = '#594A356E'
+    $warning = '#A85B12'; $danger = '#B83A52'; $dangerBorder = '#D8A7B5'
+    $riskLow = '#2F7D4F'; $riskMedium = '#9A6414'; $riskHigh = '#B83A52'
 } else {
-    $bg = '#17111F'; $surface = '#B3241A33'; $fg = '#F3EEFF'; $muted = '#B8A6D9'; $border = '#663D2A5C'; $accent = '#A855F7'
-    $glass = '#8C2E1F47'; $console = '#B3120C1C'; $sidebar = '#D92A1545'
+    $bg = '#160F24'; $surface = '#C72A1E42'; $fg = '#F6F1FF'; $muted = '#C7B8E3'; $border = '#806B4A96'; $accent = '#C4A8F5'
+    $glass = '#9E34284F'; $console = '#D91B122B'; $sidebar = '#E6221738'
+    $primary = '#7A54CC'; $primaryBorder = '#B7A0F2'; $navIdle = '#663A2A5E'; $navBorder = '#594A356E'
+    $warning = '#F0B35E'; $danger = '#F08A94'; $dangerBorder = '#8A4A63'
+    $riskLow = '#67C58B'; $riskMedium = '#E0B15C'; $riskHigh = '#F08A94'
 }
 
 $xaml = @"
@@ -68,10 +81,21 @@ $xaml = @"
     <SolidColorBrush x:Key="GlassBrush" Color="$glass"/>
     <SolidColorBrush x:Key="ConsoleBrush" Color="$console"/>
     <SolidColorBrush x:Key="SidebarBrush" Color="$sidebar"/>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="$primary"/>
+    <SolidColorBrush x:Key="PrimaryBorderBrush" Color="$primaryBorder"/>
+    <SolidColorBrush x:Key="NavIdleBrush" Color="$navIdle"/>
+    <SolidColorBrush x:Key="NavBorderBrush" Color="$navBorder"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="$warning"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="$danger"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="$dangerBorder"/>
+    <SolidColorBrush x:Key="RiskLowBrush" Color="$riskLow"/>
+    <SolidColorBrush x:Key="RiskMediumBrush" Color="$riskMedium"/>
+    <SolidColorBrush x:Key="RiskHighBrush" Color="$riskHigh"/>
+    <SolidColorBrush x:Key="ConsoleTextBrush" Color="#F3EEFF"/>
     <LinearGradientBrush x:Key="ProgressBrush" StartPoint="0,0" EndPoint="1,0">
-      <GradientStop Color="#7C3AED" Offset="0"/>
-      <GradientStop Color="#D946EF" Offset="0.55"/>
-      <GradientStop Color="#38BDF8" Offset="1"/>
+      <GradientStop Color="#7550C8" Offset="0"/>
+      <GradientStop Color="#A678E8" Offset="0.58"/>
+      <GradientStop Color="#C99BD8" Offset="1"/>
     </LinearGradientBrush>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="14,7"/>
@@ -93,15 +117,23 @@ $xaml = @"
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
                     Padding="{TemplateBinding Padding}">
               <Border.Effect>
-                <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.20" Color="#7C3AED"/>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.16" Color="#6D43C6"/>
               </Border.Effect>
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center"/>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.88"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -128,11 +160,19 @@ $xaml = @"
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
                     Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.88"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -167,11 +207,19 @@ $xaml = @"
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="999"
                     Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.88"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -194,16 +242,16 @@ $xaml = @"
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <Grid Width="46" Height="26">
-              <Border x:Name="Track" CornerRadius="13" Background="#4B3A63" BorderBrush="#6D5A85" BorderThickness="1"/>
-              <Ellipse x:Name="Knob" Width="20" Height="20" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
+              <Border x:Name="Track" CornerRadius="13" Background="{DynamicResource NavIdleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"/>
+              <Ellipse x:Name="Knob" Width="20" Height="20" Fill="#FFF9FF" HorizontalAlignment="Left" Margin="3,0,0,0">
                 <Ellipse.RenderTransform><TranslateTransform X="0"/></Ellipse.RenderTransform>
                 <Ellipse.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.35"/></Ellipse.Effect>
               </Ellipse>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Track" Property="Background" Value="#7C3AED"/>
-                <Setter TargetName="Track" Property="BorderBrush" Value="#A855F7"/>
+                <Setter TargetName="Track" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}"/>
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="RenderTransform.X" To="20" Duration="0:0:0.18">
                     <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
@@ -236,7 +284,7 @@ $xaml = @"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14"
                     Padding="{TemplateBinding Padding}">
               <Border.Effect>
-                <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.14" Color="#7C3AED"/>
+                <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.12" Color="#6D43C6"/>
               </Border.Effect>
               <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
             </Border>
@@ -314,16 +362,16 @@ $xaml = @"
   <Grid x:Name="RootGrid" Background="{DynamicResource BgBrush}">
     <!-- Decorative blurred purple glows behind the glass layers -->
     <Canvas IsHitTestVisible="False">
-      <Ellipse Width="560" Height="560" Canvas.Left="-160" Canvas.Top="-220" Fill="#7C3AED" Opacity="0.34">
+      <Ellipse Width="560" Height="560" Canvas.Left="-160" Canvas.Top="-220" Fill="#7A54CC" Opacity="0.26">
         <Ellipse.Effect><BlurEffect Radius="110"/></Ellipse.Effect>
       </Ellipse>
-      <Ellipse Width="520" Height="520" Canvas.Right="-140" Canvas.Top="60" Fill="#D946EF" Opacity="0.22">
+      <Ellipse Width="520" Height="520" Canvas.Right="-140" Canvas.Top="60" Fill="#B85CC9" Opacity="0.15">
         <Ellipse.Effect><BlurEffect Radius="120"/></Ellipse.Effect>
       </Ellipse>
-      <Ellipse Width="620" Height="620" Canvas.Left="420" Canvas.Bottom="-360" Fill="#2563EB" Opacity="0.20">
+      <Ellipse Width="620" Height="620" Canvas.Left="420" Canvas.Bottom="-360" Fill="#5B6FD6" Opacity="0.13">
         <Ellipse.Effect><BlurEffect Radius="130"/></Ellipse.Effect>
       </Ellipse>
-      <Ellipse Width="340" Height="340" Canvas.Right="220" Canvas.Bottom="-140" Fill="#A855F7" Opacity="0.26">
+      <Ellipse Width="340" Height="340" Canvas.Right="220" Canvas.Bottom="-140" Fill="#A98BEB" Opacity="0.18">
         <Ellipse.Effect><BlurEffect Radius="95"/></Ellipse.Effect>
       </Ellipse>
     </Canvas>
@@ -332,7 +380,7 @@ $xaml = @"
       <ColumnDefinition Width="248"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
-    <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="#40C4B5FD" BorderThickness="0,0,1,0">
+    <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource NavBorderBrush}" BorderThickness="0,0,1,0">
       <Grid Margin="18,20,18,16">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
@@ -341,17 +389,17 @@ $xaml = @"
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0">
           <TextBlock Text="⚡ Auto Optimize" FontSize="20" FontWeight="Bold" Foreground="White"/>
-          <TextBlock x:Name="SidebarByline" Text="by minh3197" Foreground="#C4B5FD" Margin="0,2,0,22"/>
-          <Button x:Name="NavDashboard" Style="{StaticResource NavButton}" Content="🏠  Dashboard" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavTweaks" Style="{StaticResource NavButton}" Content="⚙️  Tweaks" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#7C3AED" Foreground="White" BorderBrush="#7C3AED"/>
-          <Button x:Name="NavUtilities" Style="{StaticResource NavButton}" Content="🛠️  Utilities  ·  New" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavCleaner" Style="{StaticResource NavButton}" Content="🧹  Cleaner" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavRestorePoints" Style="{StaticResource NavButton}" Content="⏪  Restore Points" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavDns" Style="{StaticResource NavButton}" Content="🌐  DNS Manager" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavApps" Style="{StaticResource NavButton}" Content="📦  Apps" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
-          <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Content="🎛️  Settings" HorizontalContentAlignment="Left" Margin="0,14,0,0" Background="#8C3B2163" Foreground="White" BorderBrush="#4C2A7A"/>
+          <TextBlock x:Name="SidebarByline" Text="by minh3197" Foreground="#CDBCEC" Margin="0,2,0,22"/>
+          <Button x:Name="NavDashboard" Style="{StaticResource NavButton}" Content="🏠  Dashboard" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
+          <Button x:Name="NavTweaks" Style="{StaticResource NavButton}" Content="⚙️  Tweaks" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavUtilities" Style="{StaticResource NavButton}" Content="🛠️  Utilities  ·  New" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavCleaner" Style="{StaticResource NavButton}" Content="🧹  Cleaner" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavRestorePoints" Style="{StaticResource NavButton}" Content="⏪  Restore Points" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavDns" Style="{StaticResource NavButton}" Content="🌐  DNS Manager" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavApps" Style="{StaticResource NavButton}" Content="📦  Apps" HorizontalContentAlignment="Left" Margin="0,0,0,8" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
+          <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Content="🎛️  Settings" HorizontalContentAlignment="Left" Margin="0,14,0,0" Background="{DynamicResource NavIdleBrush}" Foreground="#F6F1FF" BorderBrush="{DynamicResource NavBorderBrush}"/>
         </StackPanel>
-        <TextBlock Grid.Row="2" Text="© minh3197" Foreground="#A78BFA" FontSize="11" HorizontalAlignment="Center"/>
+        <TextBlock Grid.Row="2" Text="© minh3197" Foreground="#B7A0D8" FontSize="11" HorizontalAlignment="Center"/>
       </Grid>
     </Border>
   <Grid Grid.Column="1" Margin="22,18,22,14">
@@ -362,7 +410,8 @@ $xaml = @"
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
-      <RowDefinition Height="118"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
@@ -375,7 +424,7 @@ $xaml = @"
       <TextBlock x:Name="PageTitle" Text="⚙️ Tweaks" FontSize="28" FontWeight="Bold"/>
       <TextBlock x:Name="HeaderSubtitle" Text="Auto Optimize 2.1.0.1 · by minh3197" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,1,0,0"/>
       <TextBlock x:Name="SystemInfoText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-      <TextBlock x:Name="AdminWarning" Foreground="#D83B01" FontWeight="SemiBold" Margin="0,4,0,0"
+      <TextBlock x:Name="AdminWarning" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Margin="0,4,0,0"
                  Text="Not running as administrator: Preview works, but applying tweaks needs admin rights (use Launch-Auto-Optimize.bat)."
                  Visibility="Collapsed"/>
       </StackPanel>
@@ -385,7 +434,7 @@ $xaml = @"
       </StackPanel>
     </Grid>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+    <StackPanel x:Name="ProfileBar" Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
       <TextBlock x:Name="ProfileLabel" Text="🎛️ Profile:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
       <Button x:Name="ProfileSafe" Content="🛡️ Safe"/>
       <Button x:Name="ProfileBalanced" Content="⚖️ Balanced"/>
@@ -395,7 +444,7 @@ $xaml = @"
       <TextBlock x:Name="SelectedCount" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0"/>
     </StackPanel>
 
-    <Grid Grid.Row="2" Margin="0,10,0,10">
+    <Grid x:Name="SearchBar" Grid.Row="2" Margin="0,10,0,10">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
@@ -410,13 +459,13 @@ $xaml = @"
       <TextBlock x:Name="SearchLabel" Grid.Column="3" Text="  🔍 Search tweaks" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
     </Grid>
 
-    <Grid Grid.Row="3" Margin="0,2,0,12">
+    <Grid x:Name="PillBar" Grid.Row="3" Margin="0,2,0,12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <WrapPanel Grid.Column="0">
-        <Button x:Name="PillAll" Style="{StaticResource PillButton}" Content="🌈 All" Background="#7C3AED" Foreground="White" BorderBrush="#7C3AED"/>
+        <Button x:Name="PillAll" Style="{StaticResource PillButton}" Content="🌈 All" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
         <Button x:Name="PillGeneral" Style="{StaticResource PillButton}" Content="🧩 General"/>
         <Button x:Name="PillAppearance" Style="{StaticResource PillButton}" Content="🎨 Appearance"/>
         <Button x:Name="PillPerformance" Style="{StaticResource PillButton}" Content="🚀 Performance"/>
@@ -424,27 +473,142 @@ $xaml = @"
         <Button x:Name="PillGaming" Style="{StaticResource PillButton}" Content="🎮 Gaming"/>
         <Button x:Name="PillNetwork" Style="{StaticResource PillButton}" Content="🌐 Network"/>
         <Button x:Name="PillGpu" Style="{StaticResource PillButton}" Content="🖥️ GPU"/>
-        <Button x:Name="PillDangerous" Style="{StaticResource PillButton}" Content="⚠️ Dangerous" Foreground="#FCA5A5"/>
+        <Button x:Name="PillDangerous" Style="{StaticResource PillButton}" Content="⚠️ Dangerous" Foreground="{DynamicResource DangerBrush}"/>
       </WrapPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock x:Name="ShowingText" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="12,0,12,0"/>
-        <Button x:Name="RecommendedButton" Content="✨ Apply Recommended Tweaks" FontWeight="SemiBold" Background="#7C3AED" Foreground="White" BorderBrush="#A855F7"/>
+        <Button x:Name="RecommendedButton" Content="✨ Apply Recommended Tweaks" FontWeight="SemiBold" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
       </StackPanel>
     </Grid>
 
-    <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent">
+<Grid Grid.Row="4">
+    <ScrollViewer x:Name="TweakScroll" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent">
       <StackPanel x:Name="TweakPanel" Margin="0,0,6,0"/>
     </ScrollViewer>
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Visibility="Collapsed">
+      <StackPanel Margin="0,0,6,0">
+        <TextBlock x:Name="DashWelcome" Text="☀️ Good morning" FontSize="24" FontWeight="Bold" Margin="2,4,0,2"/>
+        <TextBlock x:Name="DashDate" Text="" Foreground="{DynamicResource AccentBrush}" FontSize="13" FontWeight="SemiBold" Margin="2,0,0,4"/>
+        <TextBlock x:Name="DashWelcomeSub" Text="Your PC at a glance — pick a profile or run Smart Scan." Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,14" TextWrapping="Wrap"/>
+        <WrapPanel>
+          <Border Width="318" Margin="0,0,12,12" Padding="18,16" CornerRadius="16" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+            <StackPanel>
+              <TextBlock x:Name="DashHealthTitle" Text="❤️ Health score" FontWeight="SemiBold" FontSize="15"/>
+              <TextBlock x:Name="DashHealthText" Text="— / 100" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,6,0,4"/>
+              <ProgressBar x:Name="DashHealthBar" Height="10" Minimum="0" Maximum="100" Value="0" Foreground="{StaticResource ProgressBrush}" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+              <TextBlock x:Name="DashHealthNote" Text="Reference indicator." Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,6,0,10" TextWrapping="Wrap"/>
+              <Button x:Name="DashHealthButton" Content="❤️ Check health score"/>
+            </StackPanel>
+          </Border>
+          <Border Width="318" Margin="0,0,12,12" Padding="18,16" CornerRadius="16" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+            <StackPanel>
+              <TextBlock x:Name="DashSystemTitle" Text="🖥️ System" FontWeight="SemiBold" FontSize="15"/>
+              <TextBlock x:Name="DashCpuText" Margin="0,8,0,3" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DashRamText" Margin="0,0,0,3" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DashGpuText" Margin="0,0,0,3" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DashDiskText" Margin="0,0,0,10" TextWrapping="Wrap"/>
+              <Button x:Name="DashAuditButton" Content="🔍 System audit"/>
+            </StackPanel>
+          </Border>
+          <Border Width="318" Margin="0,0,12,12" Padding="18,16" CornerRadius="16" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+            <StackPanel>
+              <TextBlock x:Name="DashSelectionTitle" Text="⚙️ Tweaks" FontWeight="SemiBold" FontSize="15"/>
+              <TextBlock x:Name="DashSelectionText" Margin="0,8,0,3" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DashAppliedText" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="DashSmartScanButton" Content="🧠 Smart Scan" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
+                <Button x:Name="DashPreviewButton" Content="👀 Preview"/>
+                <Button x:Name="DashRestoreButton" Content="⏪ Restore point"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </WrapPanel>
+        <TextBlock x:Name="DashProfilesTitle" Text="🎛️ Profiles" FontSize="16" FontWeight="SemiBold" Margin="2,8,0,10"/>
+        <WrapPanel>
+          <Button x:Name="DashProfileSafe" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="DashProfileBalanced" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="DashProfileGaming" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="DashProfileLightweight" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+        </WrapPanel>
+        <TextBlock x:Name="DashRecentTitle" Text="🖥️ Recent activity" FontSize="16" FontWeight="SemiBold" Margin="2,8,0,8"/>
+        <TextBlock x:Name="DashRecentText" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="2,0,0,12"/>
+      </StackPanel>
+    </ScrollViewer>
+    <ScrollViewer x:Name="ToolsScroll" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Visibility="Collapsed">
+      <StackPanel Margin="0,0,6,0">
+        <TextBlock x:Name="ToolsTitle" Text="🛠️ Utilities" FontSize="20" FontWeight="Bold" Margin="2,4,0,4"/>
+        <TextBlock x:Name="ToolsSub" Text="Every tool reports into the console below. Read-only tools change nothing." Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,14" TextWrapping="Wrap"/>
+        <WrapPanel>
+          <Button x:Name="ToolSmartScan" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolAudit" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolRam" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolPing" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolHealth" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolStorage" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolCache" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolCacheCleanup" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolFocus" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolBenchmark" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolStartup" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolDns" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolRestorePoints" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolMaintenance" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolExport" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolImport" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+          <Button x:Name="ToolUpdate" Width="238" Margin="0,0,12,12" Padding="16,14" HorizontalContentAlignment="Left"/>
+        </WrapPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" Visibility="Collapsed">
+      <StackPanel Margin="0,0,6,0" MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock x:Name="SettingsTitle" Text="🎛️ Settings" FontSize="20" FontWeight="Bold" Margin="2,4,0,14"/>
+        <Border Padding="18,16" CornerRadius="16" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock x:Name="SettingsAppearance" Text="🎨 Appearance" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="SettingsThemeButton" Content="🌙 Dark mode"/>
+              <Button x:Name="SettingsLanguageButton" Content="🌐 VI"/>
+            </StackPanel>
+            <CheckBox x:Name="SettingsAnimation" Content="✨ Animations" IsChecked="True" Margin="0,12,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border Padding="18,16" CornerRadius="16" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+          <StackPanel>
+            <TextBlock x:Name="SettingsConsoleTitle" Text="🖥️ Console" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+            <CheckBox x:Name="SettingsConsoleVisible" Content="Show console" IsChecked="True"/>
+            <TextBlock x:Name="SettingsConsoleHeightLabel" Text="Console height" Foreground="{DynamicResource MutedBrush}" Margin="0,12,0,4"/>
+            <Slider x:Name="SettingsConsoleHeight" Minimum="70" Maximum="260" Value="118" TickFrequency="10" IsSnapToTickEnabled="True"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+    </Grid>
 
-    <StackPanel Grid.Row="5" Margin="0,12,0,0">
-      <CheckBox x:Name="UnlockDangerous" Foreground="#D83B01" FontWeight="SemiBold"
+    <Border x:Name="SelectedTray" Grid.Row="5" Margin="0,10,0,0" Padding="14,10" CornerRadius="14"
+            Background="{DynamicResource GlassBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+          <TextBlock x:Name="TrayText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="TrayConflictText" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="TrayClearButton" Content="✖ Clear"/>
+          <Button x:Name="TrayPreviewButton" Content="👀 Preview"/>
+          <Button x:Name="TrayApplyButton" Content="⚡ Apply" FontWeight="SemiBold" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel x:Name="ActionPanel" Grid.Row="6" Margin="0,12,0,0">
+      <CheckBox x:Name="UnlockDangerous" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"
                 Content="🔓 I understand these tweaks can break features or destabilize Windows — unlock ⚠️ Dangerous (Advanced) tweaks (advanced users only)"/>
       <CheckBox x:Name="AllowNoRestorePoint"
                 Content="⚠️ I understand: apply even if a fresh restore point cannot be created (not recommended) ⏪"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button x:Name="PreviewButton" Content="👀 Preview changes (dry run)"/>
         <Button x:Name="RestorePointButton" Content="⏪ Create restore point"/>
-        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold" Background="#7C3AED" Foreground="White" BorderBrush="#A855F7"/>
+        <Button x:Name="ApplyButton" Content="⚡ Apply selected" FontWeight="SemiBold" Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderBrush="{DynamicResource PrimaryBorderBrush}"/>
         <Button x:Name="UndoButton" Content="↩️ Undo from backup..."/>
         <Button x:Name="SystemRestoreButton" Content="🕘 Open System Restore"/>
         <Button x:Name="MaintenanceButton" Content="🛠️ Maintenance (DISM + SFC)..."/>
@@ -474,12 +638,12 @@ $xaml = @"
                  Foreground="{DynamicResource AccentBrush}" Margin="0,10,0,0"/>
     </StackPanel>
 
-    <TextBox x:Name="LogBox" Grid.Row="6" Margin="0,10,0,0" IsReadOnly="True"
+    <TextBox x:Name="LogBox" Grid.Row="7" Height="118" Margin="0,10,0,0" IsReadOnly="True"
              VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
-             Background="{DynamicResource ConsoleBrush}" Foreground="#EDE9FE"
+             Background="{DynamicResource ConsoleBrush}" Foreground="{DynamicResource ConsoleTextBrush}"
              FontFamily="Consolas" FontSize="12"/>
 
-    <TextBlock x:Name="CopyrightText" Grid.Row="7" Margin="0,10,0,0" FontSize="11"
+    <TextBlock x:Name="CopyrightText" Grid.Row="8" Margin="0,10,0,0" FontSize="11"
                HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                Text="© minh3197 — Auto Optimize 2.1.0.1"/>
   </Grid>
@@ -510,9 +674,13 @@ function Set-AONavFilter {
     foreach ($navName in @('NavDashboard','NavTweaks','NavUtilities','NavCleaner','NavRestorePoints','NavDns','NavApps','NavSettings')) {
         $navBtn = Get-Control $navName
         if ($navName -eq $ButtonName) {
-            $navBtn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#7C3AED'))
+            $navBtn.Background = $window.Resources['PrimaryBrush']
+            $navBtn.BorderBrush = $window.Resources['PrimaryBorderBrush']
+            $navBtn.Foreground = [System.Windows.Media.Brushes]::White
         } else {
-            $navBtn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#8C3B2163'))
+            $navBtn.Background = $window.Resources['NavIdleBrush']
+            $navBtn.BorderBrush = $window.Resources['NavBorderBrush']
+            $navBtn.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#F6F1FF')
         }
     }
     Invoke-AOPop -Element (Get-Control $ButtonName)
@@ -527,18 +695,132 @@ function Invoke-AOToolButton {
         $peer.Invoke()
     } catch { Add-Log ((Get-String 'ToolFallback') -f $Name) 'Warning' }
 }
+
+function Show-AOView {
+    param([ValidateSet('Dashboard','Tweaks','Tools','Cleaner','Settings')][string]$View)
+    $script:CurrentView = $View
+    (Get-Control 'DashboardScroll').Visibility = if ($View -eq 'Dashboard') { 'Visible' } else { 'Collapsed' }
+    (Get-Control 'TweakScroll').Visibility = if ($View -eq 'Tweaks') { 'Visible' } else { 'Collapsed' }
+    (Get-Control 'ToolsScroll').Visibility = if ($View -in 'Tools','Cleaner') { 'Visible' } else { 'Collapsed' }
+    (Get-Control 'SettingsScroll').Visibility = if ($View -eq 'Settings') { 'Visible' } else { 'Collapsed' }
+    $tweaksOnly = if ($View -eq 'Tweaks') { 'Visible' } else { 'Collapsed' }
+    (Get-Control 'ProfileBar').Visibility = $tweaksOnly
+    (Get-Control 'SearchBar').Visibility = $tweaksOnly
+    (Get-Control 'PillBar').Visibility = $tweaksOnly
+    (Get-Control 'ToolsTitle').Text = if ($View -eq 'Cleaner') { Get-String 'CleanerTitle' } else { Get-String 'ToolsTitle' }
+    (Get-Control 'ToolsSub').Text = if ($View -eq 'Cleaner') { Get-String 'CleanerSub' } else { Get-String 'ToolsSub' }
+    (Get-Control 'PageTitle').Text = switch ($View) {
+        'Dashboard' { Get-String 'NavDashboard' }
+        'Tools' { Get-String 'NavUtilities' }
+        'Cleaner' { Get-String 'NavCleaner' }
+        'Settings' { Get-String 'NavSettings' }
+        default { Get-String 'PageTitle' }
+    }
+    $panel = switch ($View) {
+        'Dashboard' { Get-Control 'DashboardScroll' }
+        'Tools' { Get-Control 'ToolsScroll' }
+        'Cleaner' { Get-Control 'ToolsScroll' }
+        'Settings' { Get-Control 'SettingsScroll' }
+        default { Get-Control 'TweakScroll' }
+    }
+    Invoke-AOFadeIn -Element $panel
+    if ($View -eq 'Dashboard') { Update-AODashboard }
+}
+function Get-AOGreeting {
+    $hour = (Get-Date).Hour
+    $key = if ($hour -ge 5 -and $hour -le 10) { 'GreetMorning' }
+        elseif ($hour -ge 11 -and $hour -le 13) { 'GreetMidday' }
+        elseif ($hour -ge 14 -and $hour -le 17) { 'GreetAfternoon' }
+        elseif ($hour -ge 18 -and $hour -le 22) { 'GreetEvening' }
+        else { 'GreetNight' }
+    $icon = switch ($key) {
+        'GreetMorning' { '☀️' } 'GreetMidday' { '🌤️' }
+        'GreetAfternoon' { '🌤️' } 'GreetEvening' { '🌇' } default { '🌙' }
+    }
+    $culture = if ($script:Language -eq 'VI') {
+        [System.Globalization.CultureInfo]::GetCultureInfo('vi-VN')
+    } else { [System.Globalization.CultureInfo]::GetCultureInfo('en-US') }
+    $date = (Get-Date).ToString('dddd, dd MMMM yyyy', $culture)
+    if ($script:Language -eq 'VI') { $date = $date.Substring(0,1).ToUpper() + $date.Substring(1) }
+    return [pscustomobject]@{ Text = "$icon $(Get-String $key)"; Date = $date }
+}
+function Update-AOGreeting {
+    try {
+        $greeting = Get-AOGreeting
+        (Get-Control 'DashWelcome').Text = $greeting.Text
+        (Get-Control 'DashDate').Text = $greeting.Date
+    } catch { }
+}
+function Update-AODashboard {
+    Update-AOGreeting
+    try {
+        (Get-Control 'DashCpuText').Text = (Get-String 'DashCpu') -f $info.CPU, $info.Cores, $info.LogicalCores
+        (Get-Control 'DashRamText').Text = (Get-String 'DashRam') -f $info.RAMFreeGB, $info.RAMTotalGB
+        (Get-Control 'DashDiskText').Text = (Get-String 'DashDisk') -f $info.SystemDrive, $info.DiskFreeGB, $info.DiskTotalGB
+        $gpuName = $null
+        try {
+            $gpuName = @(Get-CimInstance Win32_VideoController -ErrorAction Stop |
+                ForEach-Object { $_.Name } | Where-Object { $_ }) -join ' · '
+        } catch { }
+        (Get-Control 'DashGpuText').Text = if ($gpuName) {
+            (Get-String 'DashGpu') -f $gpuName
+        } else { Get-String 'DashGpuUnknown' }
+        $selected = @(Get-SelectedIds).Count
+        (Get-Control 'DashSelectionText').Text = (Get-String 'DashSelection') -f $selected, $catalog.tweaks.Count
+        if ($script:TweakStates.Count -gt 0) {
+            $applied = @($script:TweakStates.Values | Where-Object { $_ -eq 'Applied' }).Count
+            $partial = @($script:TweakStates.Values | Where-Object { $_ -eq 'PartiallyApplied' }).Count
+            (Get-Control 'DashAppliedText').Text = (Get-String 'DashApplied') -f $applied, $partial
+        } else {
+            (Get-Control 'DashAppliedText').Text = Get-String 'DashAppliedUnknown'
+        }
+        foreach ($pair in @(@('DashProfileSafe','Safe','DashProfileSafe'),
+                            @('DashProfileBalanced','Balanced','DashProfileBalanced'),
+                            @('DashProfileGaming','Gaming','DashProfileGaming'),
+                            @('DashProfileLightweight','Lightweight','DashProfileLightweight'))) {
+            $count = @($catalog.tweaks | Where-Object { $_.profiles -contains $pair[1] }).Count
+            (Get-Control $pair[0]).Content = (Get-String $pair[2]) -f $count
+        }
+        (Get-Control 'DashRecentText').Text = (@($script:RecentLog) | Select-Object -Last 4) -join "`n"
+    } catch { }
+}
+function Update-AOSelectedTray {
+    try {
+        $ids = @(Get-SelectedIds)
+        $byRisk = @{ Low = 0; Medium = 0; High = 0 }
+        foreach ($id in $ids) {
+            $t = $catalog.tweaks | Where-Object id -eq $id | Select-Object -First 1
+            if ($t) { $byRisk[$t.risk]++ }
+        }
+        (Get-Control 'TrayText').Text = (Get-String 'TrayText') -f $ids.Count, $byRisk.Low, $byRisk.Medium, $byRisk.High
+        $conflicts = 0
+        try { $conflicts = @(Get-AOTweakConflicts -TweakIds $ids -Catalog $catalog).Count } catch { }
+        $conflictText = Get-Control 'TrayConflictText'
+        if ($conflicts -gt 0) {
+            $conflictText.Text = (Get-String 'TrayConflict') -f $conflicts
+            $conflictText.Visibility = 'Visible'
+        } else { $conflictText.Visibility = 'Collapsed' }
+        if ($script:CurrentView -eq 'Dashboard') { Update-AODashboard }
+    } catch { }
+}
+
 (Get-Control 'NavDashboard').Add_Click({
     Set-AONavFilter '' (Get-String 'NavDashboard') 'NavDashboard'
+    Show-AOView 'Dashboard'
     Add-Log ((Get-String 'DashboardLog') -f $catalog.tweaks.Count)
 })
-(Get-Control 'NavTweaks').Add_Click({ Set-AONavFilter '' (Get-String 'NavTweaks') 'NavTweaks' })
+(Get-Control 'NavTweaks').Add_Click({
+    Set-AONavFilter '' (Get-String 'NavTweaks') 'NavTweaks'
+    Show-AOView 'Tweaks'
+})
 (Get-Control 'NavUtilities').Add_Click({
     Set-AONavFilter '' (Get-String 'NavUtilities') 'NavUtilities'
+    Show-AOView 'Tools'
     Add-Log (Get-String 'UtilitiesLog')
 })
 (Get-Control 'NavCleaner').Add_Click({
     Set-AONavFilter '' (Get-String 'NavCleaner') 'NavCleaner'
-    Invoke-AOToolButton 'CacheButton'
+    Show-AOView 'Cleaner'
 })
 (Get-Control 'NavRestorePoints').Add_Click({
     Set-AONavFilter '' (Get-String 'NavRestorePoints') 'NavRestorePoints'
@@ -548,10 +830,60 @@ function Invoke-AOToolButton {
     Set-AONavFilter '' (Get-String 'NavDns') 'NavDns'
     Invoke-AOToolButton 'DnsButton'
 })
-(Get-Control 'NavApps').Add_Click({ Set-AONavFilter 'App removal' (Get-String 'NavApps') 'NavApps' })
+(Get-Control 'NavApps').Add_Click({
+    Set-AONavFilter 'App removal' (Get-String 'NavApps') 'NavApps'
+    Show-AOView 'Tweaks'
+})
 (Get-Control 'NavSettings').Add_Click({
     Set-AONavFilter '' (Get-String 'NavSettings') 'NavSettings'
+    Show-AOView 'Settings'
     Add-Log (Get-String 'SettingsLog')
+})
+# Dashboard / tray / tools-grid / settings wiring (invoke existing buttons
+# so disclaimer, busy-state and logging behaviour stay identical).
+(Get-Control 'DashHealthButton').Add_Click({ Invoke-AOToolButton 'HealthButton' })
+(Get-Control 'DashAuditButton').Add_Click({ Invoke-AOToolButton 'AuditButton' })
+(Get-Control 'DashSmartScanButton').Add_Click({ Invoke-AOToolButton 'SmartScanButton' })
+(Get-Control 'DashPreviewButton').Add_Click({ Invoke-AOToolButton 'PreviewButton' })
+(Get-Control 'DashRestoreButton').Add_Click({ Invoke-AOToolButton 'RestorePointButton' })
+foreach ($pair in @(@('DashProfileSafe','Safe'),@('DashProfileBalanced','Balanced'),
+                    @('DashProfileGaming','Gaming'),@('DashProfileLightweight','Lightweight'))) {
+    $profileName = $pair[1]
+    (Get-Control $pair[0]).Add_Click({
+        Set-Profile $profileName
+        Show-AOView 'Tweaks'
+    }.GetNewClosure())
+}
+(Get-Control 'TrayClearButton').Add_Click({ Invoke-AOToolButton 'SelectNone' })
+(Get-Control 'TrayPreviewButton').Add_Click({ Invoke-AOToolButton 'PreviewButton' })
+(Get-Control 'TrayApplyButton').Add_Click({ Invoke-AOToolButton 'ApplyButton' })
+foreach ($pair in @(@('ToolSmartScan','SmartScanButton'),@('ToolAudit','AuditButton'),
+                    @('ToolRam','RamButton'),@('ToolPing','PingButton'),
+                    @('ToolHealth','HealthButton'),@('ToolStorage','StorageButton'),
+                    @('ToolCache','CacheButton'),@('ToolCacheCleanup','CacheCleanupButton'),
+                    @('ToolFocus','FocusButton'),@('ToolBenchmark','BenchmarkButton'),
+                    @('ToolStartup','StartupButton'),@('ToolDns','DnsButton'),
+                    @('ToolRestorePoints','RestorePointsButton'),@('ToolMaintenance','MaintenanceButton'),
+                    @('ToolExport','ExportButton'),@('ToolImport','ImportButton'),
+                    @('ToolUpdate','UpdateButton'))) {
+    $targetName = $pair[1]
+    (Get-Control $pair[0]).Add_Click({ Invoke-AOToolButton $targetName }.GetNewClosure())
+}
+(Get-Control 'SettingsThemeButton').Add_Click({ Invoke-AOToolButton 'ThemeButton' })
+(Get-Control 'SettingsLanguageButton').Add_Click({ Invoke-AOToolButton 'LanguageButton' })
+(Get-Control 'SettingsAnimation').Add_Checked({ $script:AnimationsEnabled = $true })
+(Get-Control 'SettingsAnimation').Add_Unchecked({ $script:AnimationsEnabled = $false })
+(Get-Control 'SettingsConsoleVisible').Add_Checked({
+    (Get-Control 'LogBox').Visibility = 'Visible'
+    (Get-Control 'ConsoleHeader').Visibility = 'Visible'
+})
+(Get-Control 'SettingsConsoleVisible').Add_Unchecked({
+    (Get-Control 'LogBox').Visibility = 'Collapsed'
+    (Get-Control 'ConsoleHeader').Visibility = 'Collapsed'
+})
+(Get-Control 'SettingsConsoleHeight').Add_ValueChanged({
+    param($sender, $eventArgs)
+    (Get-Control 'LogBox').Height = $sender.Value
 })
 function Show-AODisclaimer {
     # Shown before ANY apply action and before unlocking Dangerous.
@@ -568,12 +900,14 @@ function Set-AOPill {
     foreach ($pill in @('PillAll','PillGeneral','PillAppearance','PillPerformance','PillPrivacy','PillGaming','PillNetwork','PillGpu','PillDangerous')) {
         $btn = Get-Control $pill
         if ($pill -eq $PillName) {
-            $btn.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#7C3AED'))
+            $btn.Background = $window.Resources['PrimaryBrush']
+            $btn.BorderBrush = $window.Resources['PrimaryBorderBrush']
             $btn.Foreground = [System.Windows.Media.Brushes]::White
         } else {
             $btn.Background = $window.Resources['SurfaceBrush']
+            $btn.BorderBrush = $window.Resources['BorderBrush']
             $btn.Foreground = if ($pill -eq 'PillDangerous') {
-                New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString('#FCA5A5'))
+                $window.Resources['DangerBrush']
             } else { $window.Resources['FgBrush'] }
         }
     }
@@ -711,6 +1045,60 @@ Continue?'
         DangerousDeclined = '☠️ Dangerous filter not opened (disclaimer declined).'
         RecommendedCancelled = '✨ Apply Recommended cancelled (disclaimer declined).'
         RecommendedSelected = '✨ Recommended tweaks selected (Balanced profile). Review, Preview, then Apply.'
+        DashWelcome = '🏠 Dashboard'
+        DashWelcomeSub = 'Your PC at a glance — pick a profile, run Smart Scan, or open Tweaks.'
+        GreetMorning = 'Good morning'
+        GreetMidday = 'Good midday'
+        GreetAfternoon = 'Good afternoon'
+        GreetEvening = 'Good evening'
+        GreetNight = 'Good night'
+        DashHealthTitle = '❤️ Health score'
+        DashHealthNote = 'Reference indicator.'
+        DashHealthButton = '❤️ Check health score'
+        DashHealthUnknown = '— / 100'
+        DashSystemTitle = '🖥️ System'
+        DashCpu = '🧠 CPU: {0} ({1} cores / {2} threads)'
+        DashRam = '🧠 RAM: {0} / {1} GB free'
+        DashGpu = '🎮 GPU: {0}'
+        DashGpuUnknown = '🎮 GPU: run System audit to detect the branch'
+        DashDisk = '💾 {0} {1} / {2} GB free'
+        DashSelectionTitle = '⚙️ Tweaks'
+        DashSelection = '{0} of {1} tweaks selected'
+        DashApplied = '{0} applied · {1} partial (Refresh state to update)'
+        DashAppliedUnknown = 'Applied state not checked yet — use Refresh state in Tweaks.'
+        DashProfilesTitle = '🎛️ Profiles'
+        DashRecentTitle = '🖥️ Recent activity'
+        DashProfileSafe = '🛡️ Safe · {0} tweaks — low-risk essentials for most PCs'
+        DashProfileBalanced = '⚖️ Balanced · {0} tweaks — recommended everyday mix'
+        DashProfileGaming = '🎮 Gaming · {0} tweaks — latency and background noise down'
+        DashProfileLightweight = '🪶 Lightweight · {0} tweaks — broadest background reduction'
+        ToolsTitle = '🛠️ Utilities'
+        ToolsSub = 'Every tool reports into the console below. Read-only tools change nothing.'
+        CleanerTitle = '🧹 Cleaner'
+        CleanerSub = 'Cache sizes first, cleanup only after preview, disclaimer and confirmation.'
+        SettingsTitle = '🎛️ Settings'
+        SettingsAppearance = '🎨 Appearance'
+        SettingsAnimation = '✨ Animations'
+        SettingsConsoleTitle = '🖥️ Console'
+        SettingsConsoleVisible = 'Show console'
+        SettingsConsoleHeight = 'Console height'
+        TrayText = '🧺 {0} selected · 🟢 {1} low · 🟡 {2} medium · 🔴 {3} high'
+        TrayConflict = '⚔ {0} conflict pair(s) selected — applying together will be refused.'
+        TrayClear = '✖ Clear'
+        TrayPreview = '👀 Preview'
+        TrayApply = '⚡ Apply'
+        Details = 'Details'
+        DetailCategory = 'Category: {0}'
+        DetailRisk = 'Risk: {0}'
+        DetailRebootYes = 'Restart: recommended after applying'
+        DetailRebootNo = 'Restart: not required'
+        DetailReversibleYes = 'Reversible: yes, from backup manifest'
+        DetailReversibleNo = 'Reversible: not automatic — read the description'
+        DetailProfiles = 'Profiles: {0}'
+        DetailProfilesNone = 'Profiles: none (manual only)'
+        DetailConflicts = 'Conflicts with: {0}'
+        DetailId = 'ID: {0}'
+        ViewLog = '🧭 View: {0}'
         ReadyLog = '⚡ Auto Optimize 2.1.0.1 ready — {0} tweaks loaded. Default profile: 🛡️ Safe. Use 👀 Preview to see exactly what would change.'
         TipLog = '🔎 Tip: Refresh state marks tweaks that are already applied (✓ / ◐). Use 🌐 VI for a fully Vietnamese interface.'
         RestoreFirstLog = '⏪ Applying always creates a verified System Restore point and a backup manifest first.'
@@ -812,7 +1200,7 @@ This repairs Windows component store and system files. It can take 10-30 minutes
         CacheCleanupConfirmTitle = 'Delete these cache files?'
         CacheCleanupConfirmBody = 'Delete {0} cache file(s) ({1} MB)?\n\nOnly the previewed user-scoped caches are deleted. Locked files are skipped. Shader and thumbnail caches rebuild automatically and can cause first-run stutter.'
         CacheCleanupFailed = 'Cache cleanup failed: {0}'
-        HealthRunning = '❤️ Health score running (read-only reference indicator, not a benchmark)...'
+        HealthRunning = '❤️ Health score running (read-only reference indicator)...'
         HealthFinished = '❤️ Health score finished. Nothing was changed.'
         HealthFailed = 'Health score failed: {0}'
         FocusStopping = '🎯 Stopping Focus Session and restoring your exact previous settings...'
@@ -966,6 +1354,60 @@ Tiếp tục?'
         DangerousDeclined = '☠️ Chưa mở bộ lọc Nguy hiểm (đã từ chối miễn trừ trách nhiệm).'
         RecommendedCancelled = '✨ Đã hủy Áp dụng đề xuất (đã từ chối miễn trừ trách nhiệm).'
         RecommendedSelected = '✨ Đã chọn tweak đề xuất (hồ sơ Cân bằng). Hãy xem lại, Xem trước, rồi Áp dụng.'
+        DashWelcome = '🏠 Tổng quan'
+        DashWelcomeSub = 'Máy của bạn trong nháy mắt — chọn hồ sơ, chạy Quét thông minh, hoặc mở Tinh chỉnh.'
+        GreetMorning = 'Chào buổi sáng'
+        GreetMidday = 'Chào buổi trưa'
+        GreetAfternoon = 'Chào buổi chiều'
+        GreetEvening = 'Chào buổi tối'
+        GreetNight = 'Chào buổi đêm'
+        DashHealthTitle = '❤️ Điểm sức khỏe'
+        DashHealthNote = 'Chỉ số tham khảo.'
+        DashHealthButton = '❤️ Kiểm tra điểm sức khỏe'
+        DashHealthUnknown = '— / 100'
+        DashSystemTitle = '🖥️ Hệ thống'
+        DashCpu = '🧠 CPU: {0} ({1} nhân / {2} luồng)'
+        DashRam = '🧠 RAM: trống {0} / {1} GB'
+        DashGpu = '🎮 GPU: {0}'
+        DashGpuUnknown = '🎮 GPU: chạy Kiểm tra hệ thống để nhận diện nhánh'
+        DashDisk = '💾 {0} trống {1} / {2} GB'
+        DashSelectionTitle = '⚙️ Tinh chỉnh'
+        DashSelection = 'Đã chọn {0} / {1} tweak'
+        DashApplied = '{0} đã áp dụng · {1} áp dụng một phần (Làm mới trạng thái để cập nhật)'
+        DashAppliedUnknown = 'Chưa kiểm tra trạng thái đã áp dụng — dùng Làm mới trạng thái trong Tinh chỉnh.'
+        DashProfilesTitle = '🎛️ Hồ sơ'
+        DashRecentTitle = '🖥️ Hoạt động gần đây'
+        DashProfileSafe = '🛡️ An toàn · {0} tweak — thiết yếu, rủi ro thấp cho hầu hết máy'
+        DashProfileBalanced = '⚖️ Cân bằng · {0} tweak — lựa chọn hằng ngày được khuyến nghị'
+        DashProfileGaming = '🎮 Chơi game · {0} tweak — giảm độ trễ và nhiễu chạy nền'
+        DashProfileLightweight = '🪶 Nhẹ · {0} tweak — giảm chạy nền rộng nhất'
+        ToolsTitle = '🛠️ Tiện ích'
+        ToolsSub = 'Mọi công cụ đều báo cáo vào bảng điều khiển bên dưới. Công cụ chỉ đọc không thay đổi gì.'
+        CleanerTitle = '🧹 Dọn dẹp'
+        CleanerSub = 'Xem dung lượng bộ nhớ đệm trước, chỉ dọn sau khi xem trước, miễn trừ trách nhiệm và xác nhận.'
+        SettingsTitle = '🎛️ Cài đặt'
+        SettingsAppearance = '🎨 Giao diện'
+        SettingsAnimation = '✨ Hiệu ứng chuyển động'
+        SettingsConsoleTitle = '🖥️ Bảng điều khiển'
+        SettingsConsoleVisible = 'Hiện bảng điều khiển'
+        SettingsConsoleHeight = 'Chiều cao bảng điều khiển'
+        TrayText = '🧺 Đã chọn {0} · 🟢 {1} thấp · 🟡 {2} trung bình · 🔴 {3} cao'
+        TrayConflict = '⚔ Đã chọn {0} cặp xung đột — áp dụng cùng lúc sẽ bị từ chối.'
+        TrayClear = '✖ Xóa chọn'
+        TrayPreview = '👀 Xem trước'
+        TrayApply = '⚡ Áp dụng'
+        Details = 'Chi tiết'
+        DetailCategory = 'Nhóm: {0}'
+        DetailRisk = 'Rủi ro: {0}'
+        DetailRebootYes = 'Khởi động lại: nên làm sau khi áp dụng'
+        DetailRebootNo = 'Khởi động lại: không cần'
+        DetailReversibleYes = 'Hoàn tác: có, từ bản sao lưu'
+        DetailReversibleNo = 'Hoàn tác: không tự động — hãy đọc mô tả'
+        DetailProfiles = 'Hồ sơ: {0}'
+        DetailProfilesNone = 'Hồ sơ: không có (chỉ chọn thủ công)'
+        DetailConflicts = 'Xung đột với: {0}'
+        DetailId = 'Mã: {0}'
+        ViewLog = '🧭 Chế độ xem: {0}'
         ReadyLog = '⚡ Auto Optimize 2.1.0.1 đã sẵn sàng — đã tải {0} tweak. Hồ sơ mặc định: 🛡️ An toàn. Dùng 👀 Xem trước để biết chính xác điều gì sẽ thay đổi.'
         TipLog = '🔎 Mẹo: Kiểm tra trạng thái đánh dấu tweak đã áp dụng (✓ / ◐). Dùng 🌐 EN cho giao diện hoàn toàn bằng tiếng Anh.'
         RestoreFirstLog = '⏪ Khi áp dụng luôn tạo và xác minh điểm khôi phục hệ thống cùng tệp kê khai sao lưu trước.'
@@ -1067,7 +1509,7 @@ Việc này sửa kho thành phần và tệp hệ thống của Windows. Có th
         CacheCleanupConfirmTitle = 'Xóa các tệp bộ nhớ đệm này?'
         CacheCleanupConfirmBody = 'Xóa {0} tệp bộ nhớ đệm ({1} MB)?\n\nChỉ các bộ nhớ đệm của người dùng đã xem trước mới bị xóa. Tệp đang khóa sẽ bị bỏ qua. Bộ nhớ đệm shader và hình thu nhỏ sẽ tự tạo lại và có thể gây giật lần chạy đầu.'
         CacheCleanupFailed = 'Dọn bộ nhớ đệm thất bại: {0}'
-        HealthRunning = '❤️ Đang tính điểm sức khỏe (chỉ số tham khảo chỉ đọc, không phải đo hiệu năng)...'
+        HealthRunning = '❤️ Đang tính điểm sức khỏe (chỉ số tham khảo, chỉ đọc)...'
         HealthFinished = '❤️ Tính điểm sức khỏe xong. Không có gì bị thay đổi.'
         HealthFailed = 'Tính điểm sức khỏe thất bại: {0}'
         FocusStopping = '🎯 Đang dừng phiên Tập trung và khôi phục đúng cài đặt trước đây...'
@@ -1178,13 +1620,21 @@ function Set-AOTheme {
     param([bool]$Light)
     $script:LightTheme = $Light
     if ($Light) {
-        $palette = @{ BgBrush='#F5F0FF'; SurfaceBrush='#B8FFFFFF'; FgBrush='#241433'
-                      MutedBrush='#6D5A85'; BorderBrush='#99C4B5FD'; AccentBrush='#7C3AED'
-                      GlassBrush='#99FFFFFF'; ConsoleBrush='#CC1E1430'; SidebarBrush='#E62A1545' }
+        $palette = @{ BgBrush='#F7F3FF'; SurfaceBrush='#CCFFFFFF'; FgBrush='#2A1B3D'
+                      MutedBrush='#66547F'; BorderBrush='#8FB7A6E8'; AccentBrush='#6D43C6'
+                      GlassBrush='#A6FFFFFF'; ConsoleBrush='#E626183B'; SidebarBrush='#F02B1D42'
+                      PrimaryBrush='#7550C8'; PrimaryBorderBrush='#9B7ED9'
+                      NavIdleBrush='#664A356E'; NavBorderBrush='#594A356E'
+                      WarningBrush='#A85B12'; DangerBrush='#B83A52'; DangerBorderBrush='#D8A7B5'
+                      RiskLowBrush='#2F7D4F'; RiskMediumBrush='#9A6414'; RiskHighBrush='#B83A52' }
     } else {
-        $palette = @{ BgBrush='#17111F'; SurfaceBrush='#B3241A33'; FgBrush='#F3EEFF'
-                      MutedBrush='#B8A6D9'; BorderBrush='#663D2A5C'; AccentBrush='#A855F7'
-                      GlassBrush='#8C2E1F47'; ConsoleBrush='#B3120C1C'; SidebarBrush='#D92A1545' }
+        $palette = @{ BgBrush='#160F24'; SurfaceBrush='#C72A1E42'; FgBrush='#F6F1FF'
+                      MutedBrush='#C7B8E3'; BorderBrush='#806B4A96'; AccentBrush='#C4A8F5'
+                      GlassBrush='#9E34284F'; ConsoleBrush='#D91B122B'; SidebarBrush='#E6221738'
+                      PrimaryBrush='#7A54CC'; PrimaryBorderBrush='#B7A0F2'
+                      NavIdleBrush='#663A2A5E'; NavBorderBrush='#594A356E'
+                      WarningBrush='#F0B35E'; DangerBrush='#F08A94'; DangerBorderBrush='#8A4A63'
+                      RiskLowBrush='#67C58B'; RiskMediumBrush='#E0B15C'; RiskHighBrush='#F08A94' }
     }
     foreach ($key in $palette.Keys) {
         $window.Resources[$key].Color =
@@ -1205,6 +1655,8 @@ function Add-Log {
     }
     $stamp = Get-Date -Format 'HH:mm:ss'
     $logBox.AppendText("[$stamp] $icon $Line`r`n")
+    $script:RecentLog = @($script:RecentLog) + "[$stamp] $icon $Line"
+    if ($script:RecentLog.Count -gt 12) { $script:RecentLog = @($script:RecentLog | Select-Object -Last 12) }
     $logBox.ScrollToEnd()
     # Pump the dispatcher so the log/progress repaint during long operations.
     $frame = New-Object System.Windows.Threading.DispatcherFrame
@@ -1217,6 +1669,7 @@ $script:OnLog = { param($line, $level) Add-Log $line $level }
 function Invoke-AOFadeIn {
     # Section transition: fade + gentle slide-up with easing.
     param([Parameter(Mandatory)]$Element, [double]$Milliseconds = 260)
+    if (-not $script:AnimationsEnabled) { $Element.Opacity = 1; return }
     try {
         if (-not ($Element.RenderTransform -is [System.Windows.Media.TranslateTransform])) {
             $Element.RenderTransform = New-Object System.Windows.Media.TranslateTransform
@@ -1237,6 +1690,7 @@ function Invoke-AOFadeIn {
 function Invoke-AOPop {
     # Small selection pop for nav items / filter pills.
     param([Parameter(Mandatory)]$Element)
+    if (-not $script:AnimationsEnabled) { return }
     try {
         $group = $Element.RenderTransform -as [System.Windows.Media.TransformGroup]
         $scale = if ($group) { $group.Children[0] } else { $Element.RenderTransform }
@@ -1263,7 +1717,7 @@ function Set-AOProgressSmooth {
         $progress.BeginAnimation([System.Windows.Controls.Primitives.RangeBase]::ValueProperty, $anim)
         $glow = New-Object System.Windows.Media.Effects.DropShadowEffect
         $glow.BlurRadius = 14; $glow.ShadowDepth = 0; $glow.Opacity = 0.55
-        $glow.Color = [System.Windows.Media.ColorConverter]::ConvertFromString('#A855F7')
+        $glow.Color = [System.Windows.Media.ColorConverter]::ConvertFromString('#A678E8')
         $progress.Effect = $glow
         $pulse = New-Object System.Windows.Media.Animation.DoubleAnimation
         $pulse.From = 0.35; $pulse.To = 0.75; $pulse.AutoReverse = $true
@@ -1321,6 +1775,7 @@ function Update-SelectedCount {
     foreach ($id in $script:CheckBoxes.Keys) { $script:CheckedState[$id] = [bool]$script:CheckBoxes[$id].IsChecked }
     $count = @($script:CheckedState.Values | Where-Object { $_ }).Count
     $selectedText.Text = (Get-String 'SelectedCount') -f $count
+    Update-AOSelectedTray
 }
 
 # Shared card hover handlers: lift + scale + soft shadow, no per-card
@@ -1340,8 +1795,8 @@ $script:CardMouseEnter = {
             $pair[0].BeginAnimation($pair[1], $anim)
         }
         $shadow = New-Object System.Windows.Media.Effects.DropShadowEffect
-        $shadow.BlurRadius = 22; $shadow.ShadowDepth = 5; $shadow.Opacity = 0.32
-        $shadow.Color = [System.Windows.Media.ColorConverter]::ConvertFromString('#7C3AED')
+        $shadow.BlurRadius = 22; $shadow.ShadowDepth = 5; $shadow.Opacity = 0.26
+        $shadow.Color = [System.Windows.Media.ColorConverter]::ConvertFromString('#6D43C6')
         $sender.Effect = $shadow
     } catch { }
 }
@@ -1387,7 +1842,7 @@ function Build-TweakList {
     $allGroups = @($visible | Group-Object category)
     $groups = @($allGroups | Where-Object { $_.Name -ne $script:DangerousCategory }) +
               @($allGroups | Where-Object { $_.Name -eq $script:DangerousCategory })
-    $riskColors = @{ 'Low' = '#4ADE80'; 'Medium' = '#FBBF24'; 'High' = '#F87171' }
+    $riskBrushes = @{ 'Low' = 'RiskLowBrush'; 'Medium' = 'RiskMediumBrush'; 'High' = 'RiskHighBrush' }
     foreach ($group in $groups) {
         $isDangerous = ($group.Name -eq $script:DangerousCategory)
         $icon = $script:CategoryIcons[$group.Name]
@@ -1398,7 +1853,7 @@ function Build-TweakList {
         $header.FontWeight = 'SemiBold'
         $header.Margin = '2,14,0,10'
         if ($isDangerous) {
-            $header.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#F87171')
+            $header.Foreground = $window.Resources['DangerBrush']
         }
         $tweakPanel.Children.Add($header) | Out-Null
         if ($isDangerous) {
@@ -1407,7 +1862,7 @@ function Build-TweakList {
             $warn.TextWrapping = 'Wrap'
             $warn.Margin = '2,0,8,10'
             $warn.FontWeight = 'SemiBold'
-            $warn.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#F87171')
+            $warn.Foreground = $window.Resources['DangerBrush']
             $tweakPanel.Children.Add($warn) | Out-Null
         }
         $wrap = New-Object System.Windows.Controls.WrapPanel
@@ -1450,7 +1905,7 @@ function Build-TweakList {
             $card.Background = $window.Resources['SurfaceBrush']
             $card.BorderThickness = '1'
             $card.BorderBrush = if ($isDangerous) {
-                [System.Windows.Media.BrushConverter]::new().ConvertFromString('#7F1D3A')
+                $window.Resources['DangerBorderBrush']
             } else { $window.Resources['BorderBrush'] }
             $card.ToolTip = Get-TweakDisplayDescription $tweak
             $card.RenderTransformOrigin = '0.5,0.5'
@@ -1468,7 +1923,7 @@ function Build-TweakList {
             $colToggle.Width = [System.Windows.GridLength]::Auto
             $grid.ColumnDefinitions.Add($colText) | Out-Null
             $grid.ColumnDefinitions.Add($colToggle) | Out-Null
-            foreach ($h in @('Auto','*','Auto')) {
+            foreach ($h in @('Auto','*','Auto','Auto')) {
                 $row = New-Object System.Windows.Controls.RowDefinition
                 $row.Height = if ($h -eq '*') {
                     [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
@@ -1518,10 +1973,42 @@ function Build-TweakList {
             $badge = New-Object System.Windows.Controls.TextBlock
             $badge.Text = "$(Get-String 'Docs')  ·  $($badges -join '  ·  ')"
             $badge.FontSize = 11
-            $badge.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($riskColors[$tweak.risk])
+            $badge.Foreground = $window.Resources[$riskBrushes[$tweak.risk]]
             [System.Windows.Controls.Grid]::SetRow($badge, 2)
             [System.Windows.Controls.Grid]::SetColumnSpan($badge, 2)
             $grid.Children.Add($badge) | Out-Null
+
+            $details = New-Object System.Windows.Controls.Expander
+            $details.Header = Get-String 'Details'
+            $details.FontSize = 11
+            $details.Margin = '0,8,0,0'
+            $detailLines = @(
+                ((Get-String 'DetailCategory') -f (Get-CategoryDisplayName $tweak.category)),
+                ((Get-String 'DetailRisk') -f (Get-RiskDisplayName $tweak.risk)),
+                $(if ($tweak.requiresReboot) { Get-String 'DetailRebootYes' } else { Get-String 'DetailRebootNo' }),
+                $(if ($tweak.reversible) { Get-String 'DetailReversibleYes' } else { Get-String 'DetailReversibleNo' })
+            )
+            if (@($tweak.profiles).Count -gt 0) {
+                $profileNames = @($tweak.profiles | ForEach-Object { Get-ProfileDisplayName $_ }) -join ', '
+                $detailLines += (Get-String 'DetailProfiles') -f $profileNames
+            } else { $detailLines += Get-String 'DetailProfilesNone' }
+            if ($null -ne $tweak.PSObject.Properties['conflicts'] -and @($tweak.conflicts).Count -gt 0) {
+                $conflictNames = foreach ($otherId in @($tweak.conflicts)) {
+                    $other = $catalog.tweaks | Where-Object id -eq $otherId | Select-Object -First 1
+                    if ($other) { Get-TweakDisplayName $other }
+                }
+                $detailLines += (Get-String 'DetailConflicts') -f ($conflictNames -join '; ')
+            }
+            $detailLines += (Get-String 'DetailId') -f $tweak.id
+            $detailText = New-Object System.Windows.Controls.TextBlock
+            $detailText.Text = $detailLines -join "`n"
+            $detailText.TextWrapping = 'Wrap'
+            $detailText.Foreground = $window.Resources['MutedBrush']
+            $detailText.Margin = '4,6,4,2'
+            $details.Content = $detailText
+            [System.Windows.Controls.Grid]::SetRow($details, 3)
+            [System.Windows.Controls.Grid]::SetColumnSpan($details, 2)
+            $grid.Children.Add($details) | Out-Null
 
             $card.Child = $grid
             $wrap.Children.Add($card) | Out-Null
@@ -1588,6 +2075,14 @@ function Set-AOLanguage {
         AuditButton='Audit'; RamButton='Ram'; PingButton='Ping'
         SmartScanButton='SmartScan'; CacheButton='Cache'; CacheCleanupButton='CacheCleanup'; StorageButton='Storage'; HealthButton='Health'
         StartupButton='Startup'; DnsButton='Dns'
+        DashHealthButton='DashHealthButton'; TrayClearButton='TrayClear'
+        TrayPreviewButton='TrayPreview'; TrayApplyButton='TrayApply'
+        ToolSmartScan='SmartScan'; ToolAudit='Audit'; ToolRam='Ram'; ToolPing='Ping'
+        ToolHealth='Health'; ToolStorage='Storage'; ToolCache='Cache'
+        ToolCacheCleanup='CacheCleanup'; ToolBenchmark='Benchmark'
+        ToolStartup='Startup'; ToolDns='Dns'; ToolRestorePoints='RestorePoints'
+        ToolMaintenance='Maintenance'; ToolExport='Export'; ToolImport='Import'
+        ToolUpdate='Update'
         RestorePointsButton='RestorePoints'; UpdateButton='Update'
     }
     foreach ($name in $controlKeys.Keys) {
@@ -1599,6 +2094,32 @@ function Set-AOLanguage {
     (Get-Control 'ProfileLabel').Text = Get-String 'Profile'
     (Get-Control 'SearchLabel').Text = Get-String 'Search'
     (Get-Control 'ConsoleHeader').Text = Get-String 'ConsoleHeader'
+    Update-AOGreeting
+    (Get-Control 'DashWelcomeSub').Text = Get-String 'DashWelcomeSub'
+    (Get-Control 'DashHealthTitle').Text = Get-String 'DashHealthTitle'
+    (Get-Control 'DashHealthNote').Text = Get-String 'DashHealthNote'
+    (Get-Control 'DashSystemTitle').Text = Get-String 'DashSystemTitle'
+    (Get-Control 'DashSelectionTitle').Text = Get-String 'DashSelectionTitle'
+    (Get-Control 'DashProfilesTitle').Text = Get-String 'DashProfilesTitle'
+    (Get-Control 'DashRecentTitle').Text = Get-String 'DashRecentTitle'
+    (Get-Control 'DashSmartScanButton').Content = Get-String 'SmartScan'
+    (Get-Control 'DashPreviewButton').Content = Get-String 'Preview'
+    (Get-Control 'DashRestoreButton').Content = Get-String 'CreateRp'
+    (Get-Control 'DashAuditButton').Content = Get-String 'Audit'
+    (Get-Control 'SettingsTitle').Text = Get-String 'SettingsTitle'
+    (Get-Control 'SettingsAppearance').Text = Get-String 'SettingsAppearance'
+    (Get-Control 'SettingsAnimation').Content = Get-String 'SettingsAnimation'
+    (Get-Control 'SettingsConsoleTitle').Text = Get-String 'SettingsConsoleTitle'
+    (Get-Control 'SettingsConsoleVisible').Content = Get-String 'SettingsConsoleVisible'
+    (Get-Control 'SettingsConsoleHeightLabel').Text = Get-String 'SettingsConsoleHeight'
+    (Get-Control 'SettingsThemeButton').Content = (Get-Control 'ThemeButton').Content
+    (Get-Control 'SettingsLanguageButton').Content = Get-String 'LanguageButton'
+    $focusNow = $false
+    try { $focusNow = [bool](Get-AOFocusSessionState).Active } catch { }
+    $focusLabel = if ($focusNow) { Get-String 'FocusStop' } else { Get-String 'Focus' }
+    (Get-Control 'ToolFocus').Content = $focusLabel
+    Show-AOView $script:CurrentView
+    Update-AOSelectedTray
     (Get-Control 'AdminWarning').Text = Get-String 'AdminWarning'
     (Get-Control 'LanguageButton').ToolTip = Get-String 'LanguageTip'
     (Get-Control 'ThemeButton').ToolTip = Get-String 'ThemeTip'
@@ -1626,6 +2147,9 @@ function Set-AOLanguage {
 Build-TweakList
 Set-Profile 'Safe'   # Safe is the default; nothing riskier is pre-selected.
 Set-AOLanguage -Language 'EN'
+Show-AOView 'Dashboard'
+$greeting = Get-AOGreeting
+Add-Log "$($greeting.Text) — $($greeting.Date)" 'Success'
 Add-Log ((Get-String 'ReadyLog') -f $catalog.tweaks.Count)
 Add-Log (Get-String 'TipLog')
 Add-Log (Get-String 'RestoreFirstLog')
@@ -2020,6 +2544,10 @@ function Show-ConflictWarning {
     Add-Log (Get-String 'HealthRunning')
     try {
         $health = Get-AOHealthScore
+        try {
+            (Get-Control 'DashHealthText').Text = "$($health.Score) / 100 · $($health.Grade)"
+            (Get-Control 'DashHealthBar').Value = $health.Score
+        } catch { }
         foreach ($line in @($health.Lines)) { Add-Log $line }
         Add-Log (Get-String 'HealthFinished') 'Success'
     } catch { Add-Log ((Get-String 'HealthFailed') -f $_.Exception.Message) 'Error' }

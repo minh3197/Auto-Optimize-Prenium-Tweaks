@@ -14,8 +14,8 @@
 You are upgrading **Auto Optimize** (Windows 10/11, PowerShell + WPF GUI,
 author minh3197). Use everything you know about how Windows schedules CPU,
 GPU and memory work to make gaming and everyday work lighter and smoother
-on **every** machine — without placebo tweaks, without breaking features
-silently, and without promising FPS numbers you have not measured.
+on **every** machine — without placebo tweaks and without breaking
+features silently.
 
 ### 1. Detect first, tweak second
 

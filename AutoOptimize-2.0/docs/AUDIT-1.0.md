@@ -23,8 +23,7 @@ Each 1.0 tweak group is classified as:
 General principles applied throughout: prefer documented Windows settings
 over undocumented registry values; never weaken security features; make
 every change previewable (dry-run) and reversible (restore point + backup
-manifest + rollback); select items individually instead of in bulk; and make
-no quantified FPS or performance claims.
+manifest + rollback); and select items individually instead of in bulk.
 
 ## Summary table
 
@@ -89,9 +88,6 @@ debloat, and optional hibernation disable with an explicit warning. Every
 item is previewable in dry-run mode, applied only after a mandatory System
 Restore Point and backup manifest are created, and reversible via rollback
 (Appx removal excepted — reinstall from the Microsoft Store).
-
-No FPS or performance improvement is quantified or promised. That is a
-deliberate correction of 1.0-era marketing, not an oversight.
 
 ## Policy update — Dangerous (Advanced) category
 

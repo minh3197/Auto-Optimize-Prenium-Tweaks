@@ -17,7 +17,7 @@
 Windows 11, with a graphical interface, reversible changes, and safety
 guardrails first.
 
-Auto Optimize applies **761 tweaks** (local catalog; see the unreleased overnight batch below) from a declarative catalog
+Auto Optimize applies **761 tweaks** from a declarative catalog
 (`src/tweaks.json`): Game Mode and input latency, power plans, visual
 effects, Explorer/shell cleanup, advertising and suggestion toggles,
 privacy and telemetry controls, Edge background features, individually
@@ -27,12 +27,9 @@ can be previewed before it is applied and is recorded so it can be
 rolled back. A separate locked **☠️ Dangerous (Advanced)** section holds
 64 high-risk tweaks for advanced users only (see below).
 
-> 💬 **Honest expectations:** Auto Optimize does **not** promise any quantified
-> FPS or performance gain. Effects depend on your hardware, drivers, and
-> workload, and some tweaks mainly reduce background noise or distractions
-> rather than make the machine measurably faster. See
-> the **Limitations** section below and [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md) for
-> what was deliberately left out of this rewrite, and why.
+> See the **Limitations** section below and
+> [docs/AUDIT-1.0.md](docs/AUDIT-1.0.md) for what was deliberately left
+> out of this rewrite, and why.
 
 ## 📋 Requirements
 
@@ -72,15 +69,16 @@ No installer is required; the tool runs from the folder you extracted it to.
    - Optional maintenance tasks (SFC / DISM) are separate, explicit actions
      and are never run as part of applying a profile.
 
-## 🌙 Local overnight batch (unreleased, not pushed)
+## 🌙 Overnight batch (on branch `upgrade/auto-optimize-2.0`)
 
-> 🇻🇳 **Tóm tắt:** batch đêm local có **761 tweak** (thêm 64 tweak mới,
+> 🇻🇳 **Tóm tắt:** batch đêm có **761 tweak** (thêm 64 tweak mới,
 > 761/761 có bản dịch tiếng Việt), thêm **Điểm sức khỏe** (chỉ đọc, chỉ số
 > tham khảo) và **Dọn bộ nhớ đệm** (xem trước dung lượng, miễn trừ trách
 > nhiệm và xác nhận trước khi xóa, chỉ cache của người dùng). Batch này
-> **chưa được đẩy lên GitHub** và vẫn cần kiểm tra trên Windows thật;
-> bản 2.1.0.1 với 697 tweak là bản đã có trên nhánh
-> `upgrade/auto-optimize-2.0`.
+> đã được đẩy lên nhánh `upgrade/auto-optimize-2.0` ngày 14/12/2026
+> (`main` chưa merge) và vẫn cần kiểm tra trên Windows thật. Phần nội
+> dung GUI mới (Dashboard, khay tweak đã chọn, chi tiết thẻ, lưới công
+> cụ, trang Cài đặt) vẫn ở local, chưa đẩy lên GitHub.
 
 - 🔥 Catalog: **761 tweaks** (+64 quality batch, no version bump):
   Safe 24 · Balanced 162 · Gaming 72 · Lightweight 411 · manual-only 238;
@@ -89,7 +87,7 @@ No installer is required; the tool runs from the folder you extracted it to.
 - ❤️ **Health score** — read-only 0–100 reference indicator with an
   explainable deduction list (system-drive free space, free RAM, startup
   apps, Restore Point freshness, drive health/wear/temperature, uptime,
-  measured caches, pending reboot); not a benchmark, no FPS promise
+  measured caches, pending reboot)
 - 🧹 **Cache cleanup** — size preview first, then disclaimer and
   confirmation; deletes only user temp/crash dumps older than 7 days,
   the DirectX shader cache and thumbnail/icon cache files. Locked files
@@ -100,18 +98,18 @@ No installer is required; the tool runs from the folder you extracted it to.
 
 ## ✨ What's new in 2.1.0.1
 
-> 🇻🇳 **Tóm tắt:** bản 2.1.0.1 có **697 tweak**, giao diện tím kính mờ
+> 🇻🇳 **Tóm tắt:** bản 2.1.0.1 có **761 tweak**, giao diện tím kính mờ
 > phong cách Sparkle, mục Dangerous nằm cuối Tweaks và bị khóa, cảnh báo
 > miễn trừ trách nhiệm khi bấm Apply, thêm Smart Scan, Focus Session,
 > Storage health, RAM analyzer, Ping test, System audit và Cache report.
 
-### 🔥 Catalog: 697 tweaks
+### 🔥 Catalog: 761 tweaks
 
-- 🛡️ **Safe 22** · ⚖️ **Balanced 148** · 🎮 **Gaming 69** ·
-  🪶 **Lightweight 389** · manual-only 206
+- 🛡️ **Safe 24** · ⚖️ **Balanced 162** · 🎮 **Gaming 72** ·
+  🪶 **Lightweight 411** · manual-only 238
 - ☠️ **Dangerous (Advanced) 64** high-risk tweaks at the **bottom of
   Tweaks**, locked, never in any profile, verified Restore Point mandatory
-- ⚔️ **49 conflict pairs** detected; conflicting selections cannot be applied
+- ⚔️ **53 conflict pairs** detected; conflicting selections cannot be applied
 - Categories: Gaming, Input, Visual/Shell, Explorer, Privacy, Network,
   Services, Scheduled tasks, Background/RAM apps, App removal, Power,
   System, Disk, Startup and Dangerous
@@ -124,10 +122,27 @@ No installer is required; the tool runs from the folder you extracted it to.
   Restore Points, DNS Manager, Apps, Settings), search, filter pills
   (All / General / Appearance / Performance / Privacy / Gaming / Network /
   GPU / Dangerous) and tweak **cards with toggle switches**
-- Purple glass/blur theme, rounded buttons everywhere, one refined icon
-  per item, animations for cards, toggles, sidebar and section changes
+- Harmonized purple glass/blur theme in dark and light modes: deep plum
+  surfaces, violet primary actions, lavender accents/borders, muted
+  orchid/indigo glows, a violet-to-lavender progress gradient, and
+  plum-softened warning/risk colors that stay easy to tell apart.
+  Rounded buttons everywhere, one refined icon per item, animations for
+  cards, toggles, sidebar and section changes
 - Dark/light mode, 100% English / 100% Vietnamese language modes, emoji console at the bottom
   showing exactly what the app is doing, with timestamps
+- ☀️ **Time-of-day greeting:** opening the app lands on the Dashboard with
+  Good morning/midday/afternoon/evening/night (Chào buổi sáng/trưa/chiều/
+  tối/đêm) by local time, a localized date line, and a greeting in the
+  console.
+- 🏠 **Real Dashboard:** Health Score visual, system cards (CPU/RAM/GPU/disk),
+  selected/applied counts, profile cards with counts and descriptions,
+  quick actions (Smart Scan, Preview, Restore Point) and recent activity
+- 🧺 **Selected tray:** selection count by risk, conflict warning indicator,
+  Clear / Preview / Apply shortcuts above the console
+- 🃏 **Card details:** every tweak card expands to category, risk, restart,
+  reversibility, profiles, conflicts and ID without cluttering the card
+- 🛠️ **Utilities/Cleaner tool grid** and a 🎛️ **Settings view** (theme,
+  language, animation toggle, console visibility and height)
 - ⚠️ **Disclaimer on any Apply:** applying tweaks first shows a liability
   disclaimer; declining cancels the apply
 
@@ -146,8 +161,8 @@ No installer is required; the tool runs from the folder you extracted it to.
 - 📶 **Ping test** — gateway, Cloudflare and Google ping/jitter/loss
 - 🧹 **Cache report** — temp, Windows Update, thumbnail/icon, crash-dump
   and GPU shader cache sizes; deletes nothing
-- ❤️ **Health score** and 🧹 **Cache cleanup** — see the local overnight
-  batch above (unreleased)
+- ❤️ **Health score** and 🧹 **Cache cleanup** — see the overnight
+  batch above
 
 ### 🧰 Also included from 2.1
 
@@ -265,8 +280,6 @@ Safety is enforced by the engine, not left to the user interface:
 
 ## ⚠️ Limitations
 
-- **No performance guarantee.** No FPS, latency, or benchmark improvement is
-  promised or implied. Measure on your own machine if it matters to you.
 - **Appx removal is one-way from this tool.** A removed pre-installed app
   must be reinstalled from the Microsoft Store (or via `winget`) if you want
   it back; rollback restores settings, not removed packages.
@@ -315,4 +328,5 @@ this note and the audit document with it so the provenance stays clear.
 
 ---
 
-
+*Ghi chú: Tài liệu chính viết bằng tiếng Anh; bản 2.1.0 là bản viết lại
+clean-room, ưu tiên an toàn (restore point bắt buộc, xem trước, hoàn tác).*

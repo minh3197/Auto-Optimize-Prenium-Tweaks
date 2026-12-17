@@ -22,8 +22,8 @@
       in the README (dark mode, light mode, Dangerous unlocked, undo picker).
 - [ ] **Benchmark methodology:** before/after numbers on the same machine —
       boot time, idle RAM, process count, DPC latency (LatencyMon), and a
-      repeatable game test (average FPS + 1% lows). No marketing numbers
-      without a reproducible method.
+      repeatable game test (average FPS + 1% lows), using a reproducible
+      method.
 - [ ] Merge `upgrade/auto-optimize-2.0` once the matrix passes, then tag
       `v2.0.0` and publish a GitHub Release (ZIP + SHA-256 checksum).
 

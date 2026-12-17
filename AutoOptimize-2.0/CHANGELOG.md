@@ -7,7 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.1.0.1] - Unreleased
 
-### Local overnight batch (unreleased, not pushed; version stays 2.1.0.1)
+### GUI content update (local, unreleased)
+
+- Harmonized purple palette across dark/light modes: deep plum
+  background/sidebar/console, one violet primary color for selected
+  navigation, pills, toggles and Apply actions, lavender accents and
+  borders, muted orchid/indigo glows, violet-to-lavender progress
+  gradient, consistent hover/pressed edges, and theme-aware muted
+  warning/Dangerous/risk colors with readable contrast.
+
+- Time-of-day greeting on app opening: the Dashboard header greets by
+  local hour (morning/midday/afternoon/evening/night, EN/VI) with a
+  matching icon and localized date line; the console logs the greeting
+  at startup, and the app now opens on the Dashboard.
+
+- Real Dashboard view (Health Score visual, system cards, selected/applied
+  counts, profile cards, quick actions, recent activity), selected-tweaks
+  tray with risk counts and conflict indicator, expandable tweak-card
+  details, Utilities/Cleaner tool grid, and a Settings view (theme,
+  language, animation toggle, console visibility/height). Fully localized
+  EN/VI; no About section.
+
+### Overnight batch (pushed to `upgrade/auto-optimize-2.0` 2026-12-14; version stays 2.1.0.1)
 
 - **Catalog expansion to 761 tweaks** (+64 quality batch): Game DVR
   capture, input/accessibility, Explorer/Shell, Edge/Office background
@@ -17,11 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ships with English and Vietnamese name/description (761/761
   translated, 0 missing). Profiles: Safe 24, Balanced 162, Gaming 72,
   Lightweight 411; 238 tweaks are manual-only; Dangerous stays 64;
-  53 conflict pairs. Prepared locally; not pushed to GitHub and not yet
-  tested on real Windows.
+  53 conflict pairs. Pushed to `upgrade/auto-optimize-2.0` on
+  2026-12-14 (`main` not merged); not yet tested on real Windows.
 - **Health score** (`Get-AOHealthScore`): read-only 0-100 reference
-  indicator with explainable deductions; clearly labelled as not a
-  benchmark. GUI button and CLI `-HealthScore`.
+  indicator with explainable deductions. GUI button and CLI
+  `-HealthScore`.
 - **Cache cleanup** (`Get-AOCacheCleanupPreview` /
   `Invoke-AOCacheCleanup`): size preview, liability disclaimer and
   confirmation before deleting only user-scoped caches (user
@@ -171,8 +192,7 @@ tweak groups were kept, reworked, or removed, and why.
 - Appx debloat is now **per-app selection** instead of bulk removal.
 - Hibernation disable is an explicit opt-in with a warning (it also removes
   Fast Startup and hibernate), never a default.
-- All claims of quantified performance or FPS improvement were removed;
-  effects are described honestly as machine-dependent.
+- Effects are described as machine-dependent.
 
 ### Removed
 

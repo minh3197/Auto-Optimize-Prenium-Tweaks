@@ -12,15 +12,16 @@
 2. **One theme per release.** Small, reviewable changes with a clear story.
 3. **Dangerous stays dangerous.** Locked, manual-only, restore-point
    mandatory — forever.
-4. **Measure, don't promise.** Benchmarks with a reproducible method or
-   no numbers at all.
+4. **Measure on real hardware.** Use a reproducible method when
+   reporting results.
 5. **The author sets the pace.** minh3197 approves each release before
    anything is merged or published.
 
 ## Release train
 
 ### ✅ 2.0 — Foundation (done)
-697 tweaks at 2.1.0.1 (761 in the local unreleased overnight batch),
+761 tweaks at 2.1.0.1 on branch `upgrade/auto-optimize-2.0`
+(`main` not merged; the newer GUI content batch is still local),
 locked Dangerous (Advanced) category, mandatory verified
 System Restore Point, backup manifest + undo, dark/light GUI, EN catalog.
 
@@ -60,14 +61,14 @@ Restore Point manager, update checker, CLI mode.
 - **Gate:** profiles contain no conflicts and no Dangerous tweaks
 
 ### 🧠 2.5 — Smart features
-- Smart Scan + Cache report (local, unreleased): hardware-aware profile
+- Smart Scan + Cache report: hardware-aware profile
   recommendation and read-only cache size report, emoji console output
 - Smart Scan: hardware-aware recommendations with reasons, never auto-apply
-- Focus Session + Storage health (local, unreleased): temporary quiet
+- Focus Session + Storage health: temporary quiet
   mode with exact state restore; read-only disk health/TRIM report
-- Health score (local, unreleased): read-only 0-100 reference indicator
-  with explainable deductions, clearly labelled as not a benchmark
-- Cache cleanup with size preview + confirmation (local, unreleased):
+- Health score: read-only 0-100 reference indicator
+  with explainable deductions
+- Cache cleanup with size preview + confirmation:
   user-scoped caches only, disclaimer before deleting
 - **Gate:** recommendations reviewed against at least three machine types
   (desktop, laptop, low-RAM)

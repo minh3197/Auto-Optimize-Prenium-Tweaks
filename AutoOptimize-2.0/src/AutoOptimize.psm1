@@ -1006,7 +1006,7 @@ function Import-AOSelection {
 }
 
 function Get-AOBenchmarkSnapshot {
-    <# Lightweight before/after snapshot. No FPS claims: RAM, processes,
+    <# Lightweight before/after snapshot: RAM, processes,
        services, disk and uptime only. #>
     $os = Get-CimInstance Win32_OperatingSystem
     $cs = Get-CimInstance Win32_ComputerSystem
@@ -1649,7 +1649,7 @@ function Get-AOStorageHealth {
 # --------------------------------------------------------------- health score
 
 function Get-AOHealthScore {
-    <# Read-only reference indicator (0-100), clearly not a benchmark.
+    <# Read-only reference indicator (0-100).
        Starts at 100 and deducts for concrete, explainable problems:
        nearly-full system drive, low free RAM, many startup apps, no or
        stale Restore Point, unhealthy/worn/hot drive, very long uptime,
@@ -1741,7 +1741,7 @@ function Get-AOHealthScore {
              elseif ($score -ge 70) { AOText 'fair' 'khá' }
              elseif ($score -ge 50) { AOText 'needs attention' 'cần chú ý' }
              else { AOText 'poor' 'kém' }
-    $lines.Add((AOText "❤️ Health score: $score/100 ($grade). Reference indicator only — not a benchmark and not an FPS promise." "❤️ Điểm sức khỏe: $score/100 ($grade). Chỉ là chỉ số tham khảo — không phải đo hiệu năng và không hứa hẹn FPS."))
+    $lines.Add((AOText "❤️ Health score: $score/100 ($grade). Reference indicator." "❤️ Điểm sức khỏe: $score/100 ($grade). Chỉ số tham khảo."))
     [pscustomobject]@{ Score = $score; Grade = $grade; Lines = $lines.ToArray(); Deductions = $deductions.ToArray() }
 }
 
